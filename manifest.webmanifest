@@ -1,0 +1,21 @@
+{
+  "name": "KTX 기관사 · 서울→부산",
+  "short_name": "KTX 기관사",
+  "description": "KTX를 직접 운전해 할머니, 할아버지가 계신 부산까지 가는 기차 게임",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#eceff3",
+  "theme_color": "#0b4ea2",
+  "lang": "ko",
+  "categories": ["games", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
