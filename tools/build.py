@@ -28,8 +28,8 @@ head = f"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KTX 기관사 · 서울→부산</title>
-<meta name="description" content="KTX를 직접 운전해 할머니, 할아버지가 계신 부산까지 가는 아이용 기차 게임">
+<title>KTX 기관사 · 전국 기차 운전</title>
+<meta name="description" content="경부선·호남선·전라선·강릉선을 직접 운전하는 아이용 기차 게임">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b4ea2">
 <link rel="icon" href="icons/icon-192.png">
