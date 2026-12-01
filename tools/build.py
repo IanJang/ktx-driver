@@ -31,7 +31,7 @@ head = f"""<!DOCTYPE html>
 <title>KTX 기관사 · 전국 기차 운전</title>
 <meta name="description" content="경부선·호남선·전라선·강릉선을 직접 운전하는 아이용 기차 게임">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b4ea2">
+<meta name="theme-color" content="#a9ddff">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">

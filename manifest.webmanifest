@@ -8,8 +8,8 @@
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#eceff3",
-  "theme_color": "#0b4ea2",
+  "background_color": "#a9ddff",
+  "theme_color": "#a9ddff",
   "lang": "ko",
   "categories": ["games", "kids"],
   "icons": [
