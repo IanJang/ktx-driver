@@ -100,8 +100,28 @@ button:disabled{cursor:default}
 .map-lab{font-family:var(--f-word);font-size:16px;fill:#263159;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;pointer-events:none}
 .map-tag{font-family:var(--f-word);font-size:14px;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;pointer-events:none}
 .lpanel{flex:none;padding:12px;display:flex;flex-direction:column;gap:11px;min-height:0}
-.lhead{display:flex;align-items:center;gap:9px}
-.ldot{width:18px;height:18px;border-radius:50%;flex:none;border:3px solid var(--line)}
+.lhead{display:flex;align-items:center;gap:8px}
+.ldot{width:14px;height:14px;border-radius:50%;flex:none;border:2.5px solid var(--line)}
+/* line picker: four chunky toggle buttons, synced with the map */
+.ltabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.lt{position:relative;min-width:0;height:44px;padding:0 4px;border-radius:14px;border:3px solid var(--line);background:var(--panel2);box-shadow:0 3px 0 var(--shadow);
+  display:flex;align-items:center;justify-content:center;gap:5px;font-size:1.02rem;white-space:nowrap}
+.lt i{flex:none;width:13px;height:13px;border-radius:50%;border:2.5px solid var(--line)}
+.lt .i{position:absolute;top:-11px;right:-8px;width:16px;height:16px;padding:2px;background:var(--panel);border:2.5px solid var(--line);border-radius:50%;box-sizing:content-box}
+.ltabs{padding-top:6px}
+.lt span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lt.on{background:var(--yel);color:#263159;transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+.lt.lock{color:var(--muted)}
+.lt.lock:not(.on){background:color-mix(in srgb,var(--panel2) 70%,transparent)}
+@media (max-width:400px){.lt{font-size:.95rem;gap:3px;padding:0 2px}.lt i{width:10px;height:10px;border-width:2px}.lt .i{width:13px;height:13px}}
+@media (max-width:360px){
+  .ltabs{gap:5px}
+  .lt{font-size:.9rem;padding:0;box-shadow:inset 0 -6px 0 var(--c),0 3px 0 var(--shadow)}
+  .lt.on{box-shadow:inset 0 -6px 0 var(--c),0 1px 0 var(--shadow)}
+  .lt i{display:none}
+  .stages .sg b{font-size:.85rem;white-space:normal;word-break:keep-all;line-height:1.05;text-align:center;overflow:visible}
+  .brand span{display:none}
+}
 .lhead h2{margin:0;font-family:var(--f-word);font-weight:400;font-size:1.55rem;line-height:1}
 .lhead .lsub{flex:1;min-width:0;font-family:var(--f-read);font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lhead .lst{display:flex;align-items:center;gap:2px;font-family:var(--f-num);font-weight:600;font-size:1.05rem;white-space:nowrap}
@@ -616,7 +636,8 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
   <div class="hbody">
     <div class="mapwrap plate"><svg id="map" aria-label="전국 철도 지도"></svg></div>
     <section class="lpanel plate" id="lpanel">
-      <div class="lhead"><i class="ldot" id="lDot"></i><h2 id="lName">경부선</h2><span class="lsub" id="lSub"></span><span class="lst" id="lStars"></span></div>
+      <div class="ltabs" id="ltabs" role="group" aria-label="노선 고르기"></div>
+      <div class="lhead"><i class="ldot" id="lDot"></i><h2 id="lName" hidden>경부선</h2><span class="lsub" id="lSub"></span><span class="lst" id="lStars"></span></div>
       <div class="stages" id="stages"></div>
       <p class="locknote" id="lLock" hidden></p>
       <div class="lfoot">
@@ -2147,7 +2168,7 @@ function panto(px){
    무궁화호            = locomotive + ordinary coaches
    청룡 / 이음 / ITX   = passenger-carrying motor cars, pantographs on middle cars */
 function drawConsist(T,nose,cars,open,minX,maxX,noTail){
-  var headL=nose-212,i,r,l,doors=[],tailPw=T.power&&T.tail!==false&&!noTail&&cars>=3,last=cars-1;
+  var headL=nose-212,i,r,l,doors=[],bg=[],tailPw=T.power&&T.tail!==false&&!noTail&&cars>=3,last=cars-1;
   var tailX=Math.max(minX,headL-6-(last-1)*206-200);
   if(!(G&&G.tun>0.5)){var shg=ctx.createLinearGradient(0,428,0,442);shg.addColorStop(0,'rgba(20,25,40,0.32)');shg.addColorStop(1,'rgba(20,25,40,0)');
     ctx.fillStyle=shg;ctx.fillRect(tailX,428,nose-tailX+6,14);}
@@ -2162,12 +2183,14 @@ function drawConsist(T,nose,cars,open,minX,maxX,noTail){
     drawCar(l,r,false,T,open,l+22,{noWheels:T.artic});doors.push(l+22);
     if(!T.power&&i%4===2)panto(l+100);
     if(T.artic){
-      if(i===1)bogie(r-30);else bogie(r+3);
-      if(i===last||(tailPw&&i===last-1))bogie(l+30);
+      /* shared bogies sit under the joints; drawn after every body so no car covers them */
+      if(i===1)bg.push(r-30);else bg.push(r+3);
+      if(i===last||(tailPw&&i===last-1))bg.push(l+30);
     }
   }
   if(T.power){drawCar(headL,nose,true,T,false,null,{power:true});if(T.panto!==false)panto(headL+60);}
   else{drawCar(headL,nose,true,T,open,headL+84);doors.push(headL+84);}
+  for(i=0;i<bg.length;i++)bogie(bg[i]);
   return doors;
 }
 
@@ -2996,8 +3019,23 @@ function nextStageOf(ln){
   return null;
 }
 function starStr(n){var s='';for(var i=0;i<3;i++)s+=ic(i<n?'i-star':'i-star-off');return s;}
+function renderTabs(){
+  var h='';
+  LINES.forEach(function(l){
+    var op=lineOpen(l),on=l===SEL;
+    h+='<button type="button" class="lt'+(on?' on':'')+(op?'':' lock')+'" data-line="'+l.id+'" aria-pressed="'+on+'" style="--c:'+(op?l.color:'#c3cbd8')+'">'+
+       '<i style="background:'+(op?l.color:'#c3cbd8')+'"></i><span>'+l.name+'</span>'+(op?'':ic('i-lock'))+'</button>';
+  });
+  $('ltabs').innerHTML=h;
+}
+$('ltabs').addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('.lt'):null;if(!b)return;
+  SEL=lineById(b.getAttribute('data-line'));SAVE.line=SEL.id;persist();
+  renderMap();renderPanel();
+});
 function renderPanel(){
   var ln=SEL,open=lineOpen(ln),i,h='';
+  renderTabs();
   $('lDot').style.background=ln.color;
   $('lName').textContent=ln.name;
   $('lSub').textContent=ln.s[0][0]+'에서 '+ln.s[ln.s.length-1][0]+'까지';
@@ -3008,7 +3046,7 @@ function renderPanel(){
   var nx=nextStageOf(ln);
   for(i=0;i<=segCount(ln);i++){
     var full=i===segCount(ln),idx=full?'full':i,so=stageOpen(ln,idx),st=starsOf(ln.id,idx);
-    var name=full?'한 번에 끝까지':shortN(ln.s[i][0])+'→'+shortN(ln.s[i+1][0]);
+    var name=full?'끝까지 쭉':shortN(ln.s[i][0])+'→\u200B'+shortN(ln.s[i+1][0]);
     h+='<div class="sgw"><button type="button" class="sg'+(full?' full':'')+(so?'':' lock')+(idx===nx?' cur':'')+'" data-idx="'+idx+'"'+(so?'':' disabled')+'>'+
        '<span class="no">'+(full?'완주 도전':(i+1)+'번째 구간')+'</span><b>'+name+'</b><span class="ss">'+(so?starStr(st):ic('i-lock'))+'</span></button></div>';
   }
@@ -3258,6 +3296,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 9 · 2026-12-02 14:25 -->
+<!-- build 10 · 2026-12-02 16:07 -->
 </body>
 </html>
