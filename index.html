@@ -215,6 +215,12 @@ button:disabled{cursor:default}
 .banner{position:absolute;left:50%;top:10px;transform:translate(-50%,-6px) scale(.96);width:max-content;max-width:calc(100% - 20px);white-space:nowrap;padding:7px 14px 7px 9px;border-radius:18px;background:#fff;color:#263159;
   border:3px solid #263159;box-shadow:0 4px 0 #263159;font-size:1.02rem;display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;text-align:left}
 .banner .i{width:28px;height:28px;flex:none}
+/* marquee: text too long for its pill glides left, pauses, glides back, so the whole sentence is readable */
+.mqi{font-style:normal;display:inline-block;white-space:nowrap}
+.mq{text-overflow:clip!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
+.mq .mqi{animation:mq var(--mqd,6s) ease-in-out .8s infinite alternate}
+@keyframes mq{0%,15%{transform:translateX(6px)}85%,100%{transform:translateX(var(--dx))}}
+@media (prefers-reduced-motion:reduce){.mq{white-space:normal!important;-webkit-mask-image:none;mask-image:none}.mq .mqi{animation:none;display:inline;white-space:normal}}
 .banner span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .banner.on{opacity:1;transform:translate(-50%,0)}
 .banner.bad{background:#ffe1df}
@@ -1134,7 +1140,6 @@ function doorPress(){
   if(G.phase!=='dwell')return;
   if(G.door==='closed'&&!G.doorOpened){
     G.door='open';G.doorT=0;G.doorOpened=true;doorSnd(true);
-    banner(G.final?'손님들이 내려요':'손님들이 타고 내려요','good',1800,'i-people');
   }else if(G.door==='open'&&G.doorT>=BOARD&&!G.final){
     G.door='closed';doorSnd(false);
     G.phase='moving';G.depT=G.simT;G.cruise=false;G.lever=0;
@@ -1306,6 +1311,11 @@ $('ebBtn').addEventListener('click',emergency);
 
 /* ---------- ui ---------- */
 var cache={};
+function mqFit(el){var i=el&&el.firstElementChild;if(!i)return;el.classList.remove('mq');
+  var over=i.scrollWidth-el.clientWidth;
+  if(el.clientWidth>0&&over>2){el.style.setProperty('--dx',(-over-6)+'px');el.style.setProperty('--mqd',(2.5+over/30).toFixed(1)+'s');el.classList.add('mq');}}
+function mqSet(el,text){if(el._mq===text)return;el._mq=text;el.innerHTML='<em class="mqi">'+esc(text)+'</em>';mqFit(el);}
+window.addEventListener('resize',function(){mqFit($('gSub'));mqFit($('annTxt'));});
 function setT(id,t){if(cache[id]!==t){cache[id]=t;$(id).textContent=t;}}
 function setW(id,p){var s=p.toFixed(2)+'%',k='w'+id;if(cache[k]!==s){cache[k]=s;$(id).style.width=s;}}
 function setL(id,p){var s=p.toFixed(2)+'%',k='l'+id;if(cache[k]!==s){cache[k]=s;$(id).style.left=s;}}
@@ -1475,8 +1485,8 @@ function hud(){
     if(cache.egd!==gd){cache.egd=gd;$('eGo').disabled=gd;$('eBrk').disabled=gd;}
   }
   var annOn=!!ANN.text&&ANN.timer<ANN.dur&&!$('status').firstChild&&G.mode==='run';
-  if(annOn)setT('annTxt',ANN.text);
-  if(cache.annOn!==annOn){cache.annOn=annOn;$('ann').hidden=!annOn;}
+  if(annOn)mqSet($('annTxt'),ANN.text);
+  if(cache.annOn!==annOn){cache.annOn=annOn;$('ann').hidden=!annOn;if(annOn)mqFit($('annTxt'));}
   var dwOn=G.mode==='run'&&G.phase==='dwell'&&G.door==='open'&&G.doorT<BOARD;
   if(cache.dwOn!==dwOn){cache.dwOn=dwOn;$('dw').hidden=!dwOn;}
   if(dwOn)setW('dwFill',clamp(G.doorT/BOARD,0,1)*100);
@@ -3214,7 +3224,7 @@ function showScreen(n){
   $('home').hidden=n!=='home';
   $('game').hidden=n!=='game';
   if(n==='game')$('title').hidden=true;
-  if(n==='game')sizeCanvas();
+  if(n==='game'){sizeCanvas();mqFit($('gSub'));}
 }
 var OVS=['ovSet','ovQuit','ovDex','ovStk','ovEnd'];
 function syncPause(){
@@ -3423,13 +3433,13 @@ function startStage(ln,idx){
   G.mis=EASY?{id:pickMission(),done:false}:null;
   for(var k in cache)delete cache[k];
   $('gTitle').textContent=ln.name+(idx==='full'?' 완주':' '+(idx+1)+'구간');
-  $('gSub').textContent=STOPS[from].n+'에서 '+STOPS[to].n+'까지';
+  mqSet($('gSub'),STOPS[from].n+'에서 '+STOPS[to].n+'까지');
   $('skipBtn').hidden=true;
   gotSticker(STOPS[from].n);
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   if(EASY)banner('오늘의 미션: '+MIS[G.mis.id][1],'good',3600,'i-star');
   else banner('승차 중이에요. 문을 닫고 출발하세요','good',3000,'i-people');
-  if(EASY)$('gSub').textContent='미션: '+MIS[G.mis.id][1];
+  if(EASY)mqSet($('gSub'),'미션: '+MIS[G.mis.id][1]);
   goFull();
 }
 function finishStage(){
@@ -3602,6 +3612,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 24 · 2026-12-02 21:29 -->
+<!-- build 25 · 2026-12-02 21:33 -->
 </body>
 </html>
