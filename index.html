@@ -215,6 +215,8 @@ button:disabled{cursor:default}
 .banner{position:absolute;left:50%;top:10px;transform:translate(-50%,-6px) scale(.96);width:max-content;max-width:calc(100% - 20px);white-space:nowrap;padding:7px 14px 7px 9px;border-radius:18px;background:#fff;color:#263159;
   border:3px solid #263159;box-shadow:0 4px 0 #263159;font-size:1.02rem;display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;text-align:left}
 .banner .i{width:28px;height:28px;flex:none}
+.epts{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 0;font-family:var(--f-read);color:var(--muted)}
+.epts .i{width:26px;height:26px}.epts b{font-family:var(--f-num);font-size:1.35rem;color:var(--ink)}
 /* marquee: text too long for its pill glides left, pauses, glides back, so the whole sentence is readable */
 .mqi{font-style:normal;display:inline-block;white-space:nowrap}
 .mq{text-overflow:clip!important;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent)}
@@ -839,6 +841,7 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
     <div class="bigstars" id="eStars"><svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg><svg class="i"><use href="#i-star"/></svg></div>
     <h2 id="eTitle">대전역 도착!</h2>
     <p id="eNote"></p>
+    <p class="epts" id="ePts"></p>
     <ul class="crit" id="eCrit"></ul>
     <div class="tw" id="eTw"><table>
       <thead><tr><th>역</th><th>정지 오차</th><th>도착</th><th>점수</th></tr></thead>
@@ -1007,7 +1010,7 @@ function resetGame(mode,from,to){
   G={mode:mode,phase:'dwell',pos:STOPS[from].km*1000,v:0,a:0,lever:0,eb:false,ebPen:false,atc:false,ovr:false,cruise:false,brk:false,assist:false,
      from:from,to:to,full:(from===0&&to===STOPS.length-1&&STOPS.length>2),
      next:from+1,simT:STOPS[from].arr,depT:STOPS[from].arr,score:0,overT:0,atcN:0,dwellT:0,rows:[],scroll:0,ss:0,tun:0,W:WBASE,
-     door:'open',doorT:0,doorOpened:true,finishing:false,halt:false,creep:false,mis:null,hornT:0,hornAw:{},newStk:[],paused:false,
+     door:'open',doorT:0,doorOpened:true,finishing:false,halt:false,creep:false,mis:null,hornT:0,hornAw:{},newStk:[],onc:null,oncT:0,oncNext:25+rnd()*20,half:false,paused:false,
      final:false,finishT:0,short:false,speeding:false,pax:{on:Math.round((60+rnd()*140)*CARS/10),off:0},
      rain:false,rainTimer:0,rainNext:60+rnd()*120};
   buildLayers();
@@ -1052,7 +1055,7 @@ function phys(h){
   }
   if(st&&dd<-50&&G.v>0.05&&!G.ovr){
     G.ovr=true;G.atc=false;
-    banner('정위치를 크게 지나쳤습니다. 자동 정지합니다','bad',3000);
+    if(!EASY)banner('정위치를 크게 지나쳤습니다. 자동 정지합니다','bad',3000);
   }
   var aT=0;
   G.assist=false;
@@ -1116,7 +1119,7 @@ function arrive(e,ov){
   G.phase='dwell';G.dwellT=0;G.door='closed';G.doorT=0;G.doorOpened=false;
   G.pax={on:last?0:Math.round((60+rnd()*140)*CARS/10),off:Math.round((60+rnd()*140)*CARS/10)};
   var dtxt=EASY?'':(delay<=0?' / 정시 도착':(' / +'+Math.max(1,Math.round(delay))+'분 지연'));
-  banner(st.n+'역 정차 '+grade+' ('+(e>=0?'+':'')+e.toFixed(1)+' m)'+dtxt,(ov||(!EASY&&delay>6))?'bad':'good',3200);
+  banner(EASY?(st.n+'역 정차 '+grade):(st.n+'역 정차 '+grade+' ('+(e>=0?'+':'')+e.toFixed(1)+' m)'+dtxt),(ov||(!EASY&&delay>6))?'bad':'good',3200);
   chime();
   gotSticker(st.n);
   if(last){G.final=true;}
@@ -1144,7 +1147,7 @@ function doorPress(){
     G.door='closed';doorSnd(false);
     G.phase='moving';G.depT=G.simT;G.cruise=false;G.lever=0;
     setTimeout(function(){if(G&&G.mode==='run')chime();},350);
-    banner(goMsg(),'good',2600,'i-go');
+    if(!EASY)banner(goMsg(),'good',2600,'i-go');
   }
 }
 function doorState(){
@@ -1198,6 +1201,7 @@ function hornOn(){
   var cue=missionCue();
   if(cue&&(G.mis.id==='depart'||G.mis.id==='bridge'))missionDone();
   if(G.phase!=='moving')return;
+  if(G.onc&&!G.onc.hi&&G.onc.x<CW+80&&G.onc.x>-400){G.onc.hi=true;G.score+=10;banner('빵빵! 반대편 기차랑 인사했어요 +10','good',2000,'i-horn');}
   var km=G.pos/1000;
   for(var i=0;i<ZONES.length;i++){
     var z=ZONES[i],ahead=z.a-km;
@@ -1325,14 +1329,21 @@ var bannerTimer=null;
 /* keep a pill on one line: shrink its type step by step, then let the ellipsis take over */
 function fitLine(el){el.style.fontSize='';var sp=el.lastChild,f=parseFloat(getComputedStyle(el).fontSize)||16,min=f*0.72;
   while(sp&&sp.scrollWidth>sp.clientWidth+1&&f>min){f-=1;el.style.fontSize=f+'px';}}
+var bannerQ=[],bannerAt=0,bannerTxt='';
 function banner(text,kind,ms,icon){
-  var b=$('banner');
+  var now=performance.now(),b=$('banner');
+  if(kind!=='bad'&&b.classList.contains('on')&&now-bannerAt<1800){
+    if(text!==bannerTxt&&!bannerQ.some(function(q){return q[0]===text;}))bannerQ.push([text,kind,ms,icon]);
+    return;}
+  bannerAt=now;bannerTxt=text;
   b.innerHTML=(icon?ic(icon):'')+'<span>'+esc(text)+'</span>';b.className='banner on'+(kind?' '+kind:'');
   /* one line always: shrink the type until it fits, then fall back to an ellipsis */
   fitLine(b);
   clearTimeout(bannerTimer);
-  bannerTimer=setTimeout(function(){b.classList.remove('on');},ms||2200);
+  bannerTimer=setTimeout(function(){b.classList.remove('on');bannerTxt='';
+    if(bannerQ.length)setTimeout(function(){var q=bannerQ.shift();if(q&&G&&G.mode==='run')banner(q[0],q[1],q[2],q[3]);else bannerQ.length=0;},260);},ms||2200);
 }
+function bannerClear(){bannerQ.length=0;clearTimeout(bannerTimer);$('banner').classList.remove('on');bannerTxt='';}
 
 function buildRoute(){
   if(!G)return;
@@ -1358,6 +1369,14 @@ function brakeNow(){
   if(d<-45||G.v<0.05)return false;
   return d<=G.v*G.v/2.2+G.v*0.6+1.5;
 }
+/* about three seconds before 지금 멈춰! */
+function brakeSoon(){
+  if(!EASY||G.mode!=='run'||G.phase!=='moving'||G.final||G.brk)return false;
+  var st=STOPS[G.next];if(!st)return false;
+  var d=st.km*1000-G.pos;
+  return G.v>0.05&&d>0&&d<=G.v*G.v/2.2+G.v*3.6+1.5;
+}
+function pastFlag(){var st=STOPS[G.next];return !!st&&G.phase==='moving'&&st.km*1000-G.pos<-2;}
 function doorStatus(){
   var ds=doorState(),here=STOPS[G.next-1];
   if(missionCue()&&ds!=='busy')return [MIS.depart[0],MIS.depart[2]];
@@ -1370,15 +1389,17 @@ function doorStatus(){
 function easyStatus(){
   if(G.phase==='dwell')return doorStatus();
   if(G.ovr)return ['i-brake','앗, 지나쳤어요! 기차가 스스로 멈춰요'];
-  if(brakeNow())return ['i-brake','지금 멈춰! 꾹 누르세요'];
+  if(brakeNow())return ['i-brake',pastFlag()?'지나쳤어요! 얼른 멈춰! 꾹':'지금 멈춰! 꾹 누르세요'];
+  if(brakeSoon())return ['i-brake','준비! 곧 멈춰! 를 눌러요'];
   if(G.halt){var he=STOPS[G.next].km*1000-G.pos;
     if(he>1.5)return ['i-flag','깃발까지 '+he.toFixed(1)+'m! 출발!을 톡 누르면 조금 가요'];
     return ['i-door',he<-1.5?'조금 지나쳤어요. 문을 열어 도착해요':'딱 좋아요! 문을 열어 도착해요'];}
   if(missionCue())return [MIS[G.mis.id][0],MIS[G.mis.id][2]];
   if(G.short)return ['i-go','조금 모자라요. 출발했다가 다시 멈춰요'];
-  if(!G.cruise&&!G.brk&&G.v<0.3)return ['i-go','출발! 버튼을 눌러요'];
-  var st=STOPS[G.next];
-  if(st){var d=st.km*1000-G.pos;if(d<1500)return ['i-sign','곧 '+st.n+'역! 빨간 깃발을 봐요'];}
+  var st=STOPS[G.next],d=st?st.km*1000-G.pos:1e9;
+  if(!G.cruise&&!G.brk&&G.v<0.3)return ['i-go',(d<1500&&d>1.5&&G.pos>STOPS[G.from].km*1000+50)?'조금 더 가요! 출발! 을 눌러요':'출발! 버튼을 눌러요'];
+  if(pastFlag())return ['i-brake','지나쳤어요! 멈춰! 를 꾹 눌러요'];
+  if(d<1500)return ['i-sign','곧 '+st.n+'역! 빨간 깃발을 봐요'];
   if(G.assist)return ['i-sign','천천히 가는 길이에요'];
   return null;
 }
@@ -1437,6 +1458,8 @@ function hud(){
     var hint;
     if(EASY){
       if(brakeNow())hint=['i-brake','지금 멈춰!'];
+      else if(brakeSoon())hint=['i-brake','멈출 준비!'];
+      else if(d<-2&&d>-60)hint=['i-brake','지나쳤어요'];
       else if(d<1500&&d>-50)hint=['i-sign','곧 도착해요'];
       else if(G.cruise)hint=['i-go','씽씽 달리는 중'];
       else hint=['i-go','출발! 을 눌러요'];
@@ -1751,11 +1774,15 @@ function speak(text){
     if(busy)ttsT=setTimeout(function(){try{speechSynthesis.speak(u);}catch(e){}},120);else speechSynthesis.speak(u);
   }catch(e){}
 }
-function announce(text,dur){ANN.text=text;ANN.timer=0;ANN.dur=dur||4;speak(text);}
+function announce(text,dur,kid){ANN.text=(EASY&&kid)?kid:text;ANN.timer=0;ANN.dur=dur||4;speak(text);}
 function stepAnn(dt){if(ANN.timer<ANN.dur)ANN.timer+=dt;}
 function drawAnn(){}
 var annChecks={};
 function resetAnn(){annChecks={dep:false,stations:{},tun:false,depOut:{}};}
+function firstAnnKid(){
+  var dest=STOPS[G.to].n,mid=[],i;for(i=G.from+1;i<G.to;i++)mid.push(STOPS[i].n);
+  return dest+'까지 가는 '+TR.name+'예요. '+(mid.length?mid.join(', ')+'을 지나 '+dest+'에 가요!':'다음은 '+dest+'역이에요!');
+}
 function firstAnn(){
   var dest=STOPS[G.to].n,mid=[],i;
   for(i=G.from+1;i<G.to;i++)mid.push(STOPS[i].n);
@@ -1766,22 +1793,22 @@ function firstAnn(){
 function checkAnnounce(){
   if(G.mode!=='run'||G.phase==='dwell')return;
   var p0=STOPS[G.from].km*1000;
-  if(!annChecks.dep&&G.pos>p0+100){annChecks.dep=true;announce(firstAnn(),6);}
+  if(!annChecks.dep&&G.pos>p0+100){annChecks.dep=true;announce(firstAnn(),6,firstAnnKid());}
   var st=STOPS[G.next];
   if(st){
     var d=st.km*1000-G.pos,key='s'+G.next;
-    if(d<12000&&d>8000&&!annChecks.stations[key+'f']){annChecks.stations[key+'f']=true;announce('잠시 후 '+st.n+'역에 도착하겠습니다. 내리실 문은 왼쪽입니다.',4);}
-    if(d<3000&&d>1500&&!annChecks.stations[key+'n']){annChecks.stations[key+'n']=true;announce(st.n+'역입니다. 내리실 손님께서는 미리 준비하여 주시기 바랍니다.',4);}
+    if(d<12000&&d>8000&&!annChecks.stations[key+'f']){annChecks.stations[key+'f']=true;announce('잠시 후 '+st.n+'역에 도착하겠습니다. 내리실 문은 왼쪽입니다.',4,st.n+'역에 거의 다 왔어요!');}
+    if(d<3000&&d>1500&&!annChecks.stations[key+'n']){annChecks.stations[key+'n']=true;announce(st.n+'역입니다. 내리실 손님께서는 미리 준비하여 주시기 바랍니다.',4,st.n+'역이에요. 내릴 손님은 준비해요!');}
   }
   var z=zoneAt(G.pos);
-  if(z.tun&&!annChecks.tun){annChecks.tun=true;announce((z.t.indexOf('터널')>=0&&z.t!=='터널 구간'?z.t+'을':'터널 구간을')+' 통과합니다.',3);}
+  if(z.tun&&!annChecks.tun){annChecks.tun=true;announce((z.t.indexOf('터널')>=0&&z.t!=='터널 구간'?z.t+'을':'터널 구간을')+' 통과합니다.',3,'터널에 들어가요! 깜깜해져요');}
   if(!z.tun)annChecks.tun=false;
   /* 중간 역 출발 후 다음 역 안내 */
   if(G.next>=G.from+2&&G.next<=G.to){
     var dk='d'+(G.next-1);
     if(!annChecks.depOut[dk]&&G.pos>(STOPS[G.next-1].km*1000+500)){
       annChecks.depOut[dk]=true;
-      announce('이번 열차의 다음 정차역은 '+STOPS[G.next].n+'역입니다.',4);
+      announce('이번 열차의 다음 정차역은 '+STOPS[G.next].n+'역입니다.',4,'다음은 '+STOPS[G.next].n+'역이에요!');
     }
   }
 }
@@ -2126,8 +2153,9 @@ function drawRiver(o){
   for(i=off;i<xb;i+=24)c.fillRect(i,BASEY+12,3,3);
 }
 /* steel truss — painted toy red, behind the train so it never hides the cars */
-function drawTruss(o){
+function drawTruss(o,front){
   var c=ctx,xa=o.xa,xb=o.xb,top=296,bot=BASEY-4,step=70,i;
+  if(front){top=300;step=70;xa+=35;}
   var lo=Math.max(xa,-80),hi=Math.min(xb,CW+80);
   c.strokeStyle=INK;c.lineWidth=7;c.lineCap='round';c.lineJoin='round';
   function frame(){
@@ -2138,6 +2166,7 @@ function drawTruss(o){
     if(xb<=hi){c.moveTo(xb,bot);c.lineTo(xb,top);}
     c.stroke();
   }
+  if(front){c.lineWidth=5;frame();c.strokeStyle=NIGHT?'#a8443f':'#e2564f';c.lineWidth=2.6;frame();c.lineCap='butt';return;}
   frame();
   c.strokeStyle=NIGHT?'#a8443f':'#e2564f';c.lineWidth=3.6;frame();
   c.lineCap='butt';
@@ -2357,7 +2386,7 @@ function drawCar(x0,x1,head,tr,doorOpen,doorX,o){
     c.fillStyle='#fff6cf';c.strokeStyle='rgba(38,49,89,0.5)';c.lineWidth=1;c.beginPath();c.ellipse(x1-12,409,5.5,2.8,-0.3,0,Math.PI*2);c.fill();c.stroke();
     if(!o.noLogo){
       c.fillStyle=T.logoC;c.font=(/[가-힣]/.test(T.logo)?'12px "Jua"':'italic 700 13px "Fredoka"')+',sans-serif';c.textAlign='left';c.textBaseline='alphabetic';
-      c.fillText(T.logo,(doorX!=null&&doorX<x0+40)?doorX+30:x0+14,400);
+      if(!MIRROR)c.fillText(T.logo,(doorX!=null&&doorX<x0+40)?doorX+30:x0+14,400);
     }
   }
   /* rounded-body shading: sky light on the roof, shade toward the skirt */
@@ -2427,7 +2456,7 @@ function drawLoco(x0,x1,T,o){
   /* steps under the cab */
   c.fillStyle='#596273';c.fillRect(cl+2,deck+9,14,3);c.fillRect(cl+2,deck+14,14,3);
   /* number plate on the cab side */
-  c.fillStyle='#263159';rr(cl+6,388,30,10,2);c.fill();c.fillStyle='#f5f1e4';c.font='700 8px "Fredoka",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('7601',cl+21,393.5);
+  c.fillStyle='#263159';rr(cl+6,388,30,10,2);c.fill();c.fillStyle='#f5f1e4';c.font='700 8px "Fredoka",sans-serif';c.textAlign='center';c.textBaseline='middle';if(!MIRROR)c.fillText('7601',cl+21,393.5);
   bogie3(x0+48);bogie3(x1-62);
 }
 /* a two-wheel bogie centred on x (shared between two articulated cars) */
@@ -2535,12 +2564,14 @@ function draw(){
   drawNear();
   drawTrackBed();
   for(var bi=0;bi<BR.length;bi++)drawRiver(BR[bi]);
+  drawOncoming();
   drawMasts();
   for(bi=0;bi<BR.length;bi++)drawTruss(BR[bi]);
   drawTunnel();
   var list=stationList(),i,o,tg=STOPS[G.next],tp=G.phase==='dwell'?STOPS[G.next-1]:null;
   for(i=0;i<list.length;i++)drawStationBack(list[i]);
   drawTrain();
+  for(bi=0;bi<BR.length;bi++)drawTruss(BR[bi],true);
   for(i=0;i<list.length;i++){
     o=list[i];
     drawStationFront(o,o.stop&&(o.s===tg||o.s===tp));
@@ -3146,10 +3177,36 @@ function simulate(dt){
   if(SEA!=='winter'){
     G.rainTimer+=dt;
     if(!G.rain&&G.rainTimer>=G.rainNext){G.rain=true;G.rainTimer=0;G.rainNext=20+rnd()*40;
-      announce('비가 내리고 있습니다. 제동 감속을 알려 드립니다.',3);}
+      announce('비가 내리고 있습니다. 제동 감속을 알려 드립니다.',3,'비가 와서 미끄러워요. 조금 일찍 멈춰요!');}
     else if(G.rain&&G.rainTimer>=G.rainNext){G.rain=false;G.rainTimer=0;G.rainNext=60+rnd()*120;}
   }
   checkAnnounce();
+}
+/* 이/가 by the last syllable (Latin letters: read as their Korean names would end) */
+function iga(w){var ch=w.charCodeAt(w.length-1);if(ch>=0xAC00&&ch<=0xD7A3)return w+((ch-0xAC00)%28?'이':'가');return w+(/[lmnr]$/i.test(w)?'이':'가');}
+/* little things that happen on the long stretches */
+function stepEvents(dt){
+  var st=STOPS[G.next],a=STOPS[G.from].km*1000,b=STOPS[G.to].km*1000;
+  if(G.phase==='moving'&&!G.half&&b-a>20000&&(G.pos-a)/(b-a)>=0.5){G.half=true;banner('반쯤 왔어요! '+STOPS[G.to].n+'까지 씽씽','good',2400,'i-go');}
+  if(G.onc){G.onc.x-=(G.ss*0.92+560)*dt;
+    if(!G.onc.said&&G.onc.x<CW+40){G.onc.said=true;banner('반대편에서 '+iga(G.onc.t.name)+' 와요! 빵빵 인사해요','good',2400,'i-train');}
+    if(G.onc.x<-3200)G.onc=null;return;}
+  if(G.phase!=='moving'||G.v<15||G.tun>0.05||G.brk||(BR&&BR.length))return;
+  var d=st?st.km*1000-G.pos:0;if(d<9000||G.pos-a<4000)return;
+  G.oncT+=dt;
+  if(G.oncT>=G.oncNext){G.oncT=0;G.oncNext=40+rnd()*35;
+    var pool=TRAINS.filter(function(t){return t.id!==TR.id&&!t.stars&&t.id!=='gold';});
+    G.onc={x:CW+1400,t:pool[(rnd()*pool.length)|0],said:false,hi:false};}
+}
+/* the oncoming train: mirrored, a touch smaller, on the far track */
+var MIRROR=false;
+function drawOncoming(){
+  var o=G.onc;if(!o||o.x>CW+900||o.x<-3300)return;
+  var c=ctx;c.save();
+  c.translate(o.x,BASEY-26);c.scale(-0.72,0.72);c.translate(0,-BASEY);
+  c.fillStyle='rgba(70,74,80,0.6)';c.fillRect(-60,BASEY-1,3400,6);c.fillStyle='#d9dde2';c.fillRect(-60,BASEY-2,3400,2);
+  MIRROR=true;drawConsist(o.t,0,7,false,-4000,4000,false);MIRROR=false;
+  c.restore();
 }
 function idle(dt){
   G.ss=0;
@@ -3166,6 +3223,7 @@ function frame(ts){
   if(G.paused){draw();return;}
   if(G.mode==='run')simulate(gdt);else if(G.mode==='ending')endingStep(gdt);else idle(dt);
   stepParticles(dt);stepRain(dt);stepAnn(dt);
+  if(G.mode==='run'&&!G.paused)stepEvents(dt);
   stepLayer(L.mt,0.03,dt,spawnMt);
   stepLayer(L.hill,0.08,dt,spawnHill);
   stepLayer(L.mid,0.3,dt,spawnMid);
@@ -3209,12 +3267,12 @@ TR=trainById(SAVE.train);
 var toastT=null;
 function toast(t,icon){var el=$('toast');el.innerHTML=(icon?ic(icon):'')+'<span>'+esc(t)+'</span>';el.classList.add('on');fitLine(el);clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('on');},2200);}
 
-function gotSticker(n){
+function gotSticker(n,quiet){
   if(!STICKERS[n]||SAVE.stk[n])return;
   SAVE.stk[n]=1;persist();
   if(G){G.newStk.push(n);}
   var s=STICKERS[n];
-  setTimeout(function(){if(G&&G.mode==='run')banner('새 스티커를 받았어요! '+n+' '+s[1],'good',2800,'i-book');},1700);
+  if(!quiet)setTimeout(function(){if(G&&G.mode==='run')banner('새 스티커를 받았어요! '+n+' '+s[1],'good',2800,'i-book');},1700);
 }
 
 /* ---------- screens & sheets ---------- */
@@ -3435,7 +3493,7 @@ function startStage(ln,idx){
   $('gTitle').textContent=ln.name+(idx==='full'?' 완주':' '+(idx+1)+'구간');
   mqSet($('gSub'),STOPS[from].n+'에서 '+STOPS[to].n+'까지');
   $('skipBtn').hidden=true;
-  gotSticker(STOPS[from].n);
+  gotSticker(STOPS[from].n,true);
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   if(EASY)banner('오늘의 미션: '+MIS[G.mis.id][1],'good',3600,'i-star');
   else banner('승차 중이에요. 문을 닫고 출발하세요','good',3000,'i-people');
@@ -3462,7 +3520,7 @@ function endStage(){
   var mid=G.mis?G.mis.id:'flag';
   if(EASY&&mid==='flag')G.mis.done=ok&&maxE<=3;
   if(EASY&&mid==='full')G.mis.done=ok&&maxE<=5;
-  var c1=ok,c2=ok&&maxE<=(EASY?8:6),c3=EASY?(c1&&!!(G.mis&&G.mis.done)):(c2&&onTime&&G.atcN===0);
+  var arrived=rows.length>0,c1=EASY?arrived:ok,c2=ok&&maxE<=(EASY?8:6),c3=EASY?(c1&&!!(G.mis&&G.mis.done)):(c2&&onTime&&G.atcN===0);
   var stars=EASY?(c1?1+(c2?1:0)+(c3?1:0):0):(c1?(c2?(c3?3:2):1):0);
   var crit=EASY?[['무사히 도착하기',c1],[G.full?'모든 역에서 깃발 가까이 (8m 안)':'깃발 가까이 세우기 (8m 안)',c2],['미션: '+MIS[mid][1],c3]]
                :[['정위치를 지나치지 않고 도착',c1],['모든 역 정지 오차 ±6m 이내',c2],['정시 도착 · ATC 작동 없이',c3]];
@@ -3479,13 +3537,14 @@ function endStage(){
   for(i=0;i<tcs.length;i++)drawThumb(tcs[i].querySelector('canvas'),trainById(tcs[i].getAttribute('data-tr')));
   $('eRw').hidden=!rw;
   var dest=STOPS[G.to].n;
-  $('eTitle').textContent=ok?dest+'역 도착!':'앗, 너무 멀리 갔어요';
+  $('eTitle').textContent=ok?dest+'역 도착!':(EASY&&arrived?dest+'역 도착!':'앗, 너무 멀리 갔어요');
   var busan=LINE.id==='gb'&&dest==='부산'&&ok;
-  $('eNote').textContent=!ok?'빨간 깃발이 가까워지면 멈춰! 를 꾹 눌러 봐요. 다시 해 볼까요?':
+  $('eNote').textContent=!ok?(EASY?'조금 지나쳤어요. "준비!"가 나오면 멈춰! 에 손가락을 올려 두고, "지금 멈춰!"에 꾹 눌러요.':'빨간 깃발이 가까워지면 멈춰! 를 꾹 눌러 봐요. 다시 해 볼까요?'):
     busan?'부산역에서 할머니를 만나고, 역 앞에서 할아버지가 차를 빼고 기다리고 있었어요. 귀성길 성공!':
     stars===3?'최고예요! 별 3개를 모두 받았어요!':
     EASY?(!c2?'도착 성공! 다음엔 깃발 가까이 세워 봐요. 모자라면 출발!을 톡 눌러 조금 더 가요.':'아주 잘했어요! 미션까지 하면 별 3개예요.'):
     stars===2?'아주 잘했어요! 조금만 더 가깝게 세우면 별 3개!':'도착 성공! 다음엔 정지 위치에 더 가깝게 세워 봐요.';
+  $('ePts').innerHTML=ic('i-coin')+'<span>운전 점수</span><b>'+G.score+'</b>';
   $('eCrit').innerHTML=crit.map(function(c){return '<li class="'+(c[1]?'ok':'')+'">'+ic(c[1]?'i-star':'i-star-off')+'<span>'+c[0]+'</span></li>';}).join('');
   var h='';
   for(i=0;i<rows.length;i++){
@@ -3612,6 +3671,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 25 · 2026-12-02 21:33 -->
+<!-- build 26 · 2026-12-02 22:10 -->
 </body>
 </html>
