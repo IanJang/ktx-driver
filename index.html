@@ -974,9 +974,14 @@ function phys(h){
   if(EASY&&!G.ovr){
     var capV=Math.min(limOf(z)/3.6,st?easyCap(dd):1e9);
     if(G.creep)capV=Math.min(capV,CREEP);
+    var err=capV-G.v;
     if(G.brk)aT=-1.1;
-    else if(G.v>capV+0.4){aT=-0.7;G.assist=true;}
-    else if(G.cruise)aT=G.v<capV-1?thrustMax(G.v):drag(G.v);
+    else if(err<-0.4)aT=-0.7;
+    /* glide onto the target speed instead of flipping between thrust and brake */
+    else if(G.cruise)aT=err>1?thrustMax(G.v):clamp(drag(G.v)+err*0.9,-0.7,thrustMax(G.v));
+    /* "slow section" message: only for real speed-limit sections (not the station approach), held so it cannot blink */
+    if(!G.brk&&err<-0.4&&limOf(z)/3.6<=(st?easyCap(dd):1e9)+0.01)G.slowUntil=performance.now()+2500;
+    G.assist=(G.slowUntil||0)>performance.now();
   }
   else if(G.ovr)aT=-1.4;
   else if(G.atc)aT=-1.1;
@@ -1360,7 +1365,11 @@ function hud(){
   }
   var p=clamp(G.pos/(TOTAL_KM*1000),0,1)*100;
   setL('rtTrain',p);setW('rtFill',p);
-  setIT('status',statusText());
+  /* keep a message up at least ~1s so the strip never flickers between text and blank */
+  var stx=statusText(),nowT=performance.now();
+  if(stx){G._st=stx;G._stT=nowT;}
+  else if(G._st&&nowT-G._stT<1000&&G.mode==='run')stx=G._st;
+  setIT('status',stx);
   var bn=brakeNow();
   setC('statusBox','now',bn);
   setC('nsHint','now',bn);
@@ -3296,6 +3305,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 10 · 2026-12-02 16:07 -->
+<!-- build 11 · 2026-12-02 16:37 -->
 </body>
 </html>
