@@ -71,6 +71,7 @@ button:disabled{cursor:default}
 .screen.home{background:linear-gradient(var(--bg) 0 62%,var(--bg2))}
 .ico{flex:none;width:46px;height:46px;border-radius:15px;background:var(--panel);display:grid;place-items:center;padding:0}
 .ico .i{width:28px;height:28px}
+.gbar .toy{box-shadow:0 2px 0 var(--shadow)}.gbar .toy:active:not(:disabled){transform:translateY(2px);box-shadow:none}
 .stat{flex:none;display:flex;align-items:baseline;gap:5px;padding:5px 12px;border-radius:14px;background:var(--panel);border:3px solid var(--line)}
 .k{font-size:.78rem;color:var(--muted)}
 .v{font-family:var(--f-num);font-weight:600;font-size:1.3rem;line-height:1;font-variant-numeric:tabular-nums}
@@ -441,7 +442,7 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
   .gbar .stat.clk{display:none}
   .ico{width:42px;height:42px}
   .ico .i{width:25px;height:25px}
-  .route{position:fixed;top:56px;left:calc(var(--col) + var(--slx) + 36px);right:calc(var(--col) + var(--srx) + 36px);margin:0;height:34px;z-index:4;isolation:isolate}
+  .route{position:fixed;top:62px;left:calc(var(--col) + var(--slx) + 36px);right:calc(var(--col) + var(--srx) + 36px);margin:0;height:34px;z-index:4;isolation:isolate}
   .route::before{content:"";position:absolute;inset:-7px -24px -3px;border-radius:16px;background:color-mix(in srgb,var(--panel) 88%,transparent);border:3px solid var(--line);z-index:-1}
   .stage{position:fixed;top:0;bottom:0;left:calc(var(--col) + var(--slx));right:calc(var(--col) + var(--srx));margin:0;z-index:1;border-block:0;border-inline:3px solid var(--line)}
   .stage canvas{height:100%!important}
@@ -3402,6 +3403,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 13 · 2026-12-02 16:56 -->
+<!-- build 14 · 2026-12-02 17:02 -->
 </body>
 </html>
