@@ -120,7 +120,7 @@ button:disabled{cursor:default}
   .lt{font-size:.9rem;padding:0;box-shadow:inset 0 -6px 0 var(--c),0 3px 0 var(--shadow)}
   .lt.on{box-shadow:inset 0 -6px 0 var(--c),0 1px 0 var(--shadow)}
   .lt i{display:none}
-  .stages .sg b{font-size:.85rem;white-space:normal;word-break:keep-all;line-height:1.05;text-align:center;overflow:visible}
+  .stages .sg b{font-size:.85rem;white-space:normal;word-break:keep-all;line-height:1.05;text-align:center;overflow:visible;min-height:2.1em;display:flex;align-items:center;justify-content:center}
   .brand span{display:none}
 }
 .lhead h2{margin:0;font-family:var(--f-word);font-weight:400;font-size:1.55rem;line-height:1}
@@ -150,6 +150,10 @@ button:disabled{cursor:default}
 .tchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--f-read);font-size:.85rem;color:var(--muted)}
 .tchip b{font-family:var(--f-word);font-weight:400;font-size:1.1rem;color:var(--ink);margin-left:4px}
 .tchip .i{margin-left:auto;width:22px;height:22px}
+.stwrap{position:relative;min-width:0}
+.sgw.ph{visibility:hidden}
+.stages.shut{opacity:.35;pointer-events:none}
+.stwrap .locknote{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 8px);background:var(--panel);z-index:1}
 .locknote{margin:0;padding:14px;border-radius:16px;background:var(--panel2);text-align:center;font-size:1.1rem;display:flex;align-items:center;justify-content:center;gap:8px;border:3px dashed var(--line)}
 
 /* ================= game ================= */
@@ -522,6 +526,7 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
   <rect x="10.5" y="13.4" width="4" height="3.2" rx="1" fill="#a9dbff" stroke-width="1.5"/>
   <circle cx="12" cy="23.8" r="2" fill="#263159"/><circle cx="24" cy="23.8" r="2" fill="#263159"/></g></symbol>
 <symbol id="i-star" viewBox="0 0 32 32"><path d="M16 3.5L19.5 11.7L28.4 12.5L21.7 18.4L23.6 27L16 22.5L8.4 27L10.3 18.4L3.6 12.5L12.5 11.7Z" fill="#ffd03d" stroke="#263159" stroke-width="2.2" stroke-linejoin="round"/><path d="M12.4 13.6l2.4-.3" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-coin" viewBox="0 0 32 32"><circle cx="16" cy="17" r="12" fill="#e59a1f" stroke="#263159" stroke-width="2.2"/><circle cx="16" cy="15" r="12" fill="#ffc63d" stroke="#263159" stroke-width="2.2"/><circle cx="16" cy="15" r="7.6" fill="none" stroke="#e59a1f" stroke-width="2"/><path d="M13.6 11.2h3.4a2.5 2.5 0 0 1 0 5h-3.4zM13.6 11.2v8" fill="none" stroke="#263159" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.6 11.8a8 8 0 0 1 3-3.6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
 <symbol id="i-star-off" viewBox="0 0 32 32"><path d="M16 3.5L19.5 11.7L28.4 12.5L21.7 18.4L23.6 27L16 22.5L8.4 27L10.3 18.4L3.6 12.5L12.5 11.7Z" fill="#e4ecf7" stroke="#aab8cf" stroke-width="2.2" stroke-linejoin="round"/></symbol>
 <symbol id="i-book" viewBox="0 0 32 32"><g stroke="#263159" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
   <path d="M8 4h16a2.5 2.5 0 0 1 2.5 2.5v19A2.5 2.5 0 0 1 24 28H8z" fill="#ff9b3d"/><path d="M8 4H7a2.5 2.5 0 0 0-2.5 2.5v19A2.5 2.5 0 0 0 7 28h1z" fill="#e3772a"/>
@@ -639,8 +644,8 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
     <section class="lpanel plate" id="lpanel">
       <div class="ltabs" id="ltabs" role="group" aria-label="노선 고르기"></div>
       <div class="lhead"><i class="ldot" id="lDot"></i><h2 id="lName" hidden>경부선</h2><span class="lsub" id="lSub"></span><span class="lst" id="lStars"></span></div>
-      <div class="stages" id="stages"></div>
-      <p class="locknote" id="lLock" hidden></p>
+      <div class="stwrap"><div class="stages" id="stages"></div>
+      <p class="locknote" id="lLock" hidden></p></div>
       <div class="lfoot">
         <button class="tchip toy" id="tChip" type="button"><canvas id="tChipCv" width="156" height="72"></canvas><span>내 기차<b id="tChipName">KTX</b></span><svg class="i"><use href="#i-next"/></svg></button>
       </div>
@@ -654,7 +659,7 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
     <button class="ico toy" id="mapBtn" type="button" aria-label="지도로 나가기"><svg class="i"><use href="#i-map"/></svg></button>
     <div class="gtitle"><b id="gTitle">경부선</b><span id="gSub">서울에서 대전까지</span></div>
     <div class="stat clk"><span class="v" id="clock">09:00</span></div>
-    <div class="stat"><svg class="i" style="width:22px;height:22px;align-self:center"><use href="#i-star"/></svg><span class="v" id="score">0</span></div>
+    <div class="stat" title="운전 점수"><svg class="i" style="width:24px;height:24px;align-self:center"><use href="#i-coin"/></svg><span class="v" id="score">0</span></div>
     <button class="ico toy" id="sndBtn" type="button" aria-label="소리 끄기"><svg class="i"><use id="sndUse" href="#i-sound"/></svg></button>
     <button class="ico toy" id="optBtn" type="button" aria-label="설정"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>
@@ -3147,16 +3152,19 @@ function renderPanel(){
   $('lName').textContent=ln.name;
   $('lSub').textContent=ln.s[0][0]+'에서 '+ln.s[ln.s.length-1][0]+'까지';
   $('lStars').innerHTML=ic('i-star')+lineStars(ln)+'/'+lineMax(ln);
-  $('stages').hidden=!open;
+  $('stages').classList.toggle('shut',!open);
   $('lLock').hidden=open;
   if(!open){$('lLock').innerHTML=ic('i-lock')+'<span>별 '+ln.need+'개를 모으면 열려요. 지금 '+totalStars()+'개</span>';}
   var nx=nextStageOf(ln);
   for(i=0;i<=segCount(ln);i++){
-    var full=i===segCount(ln),idx=full?'full':i,so=stageOpen(ln,idx),st=starsOf(ln.id,idx);
+    var full=i===segCount(ln),idx=full?'full':i,so=open&&stageOpen(ln,idx),st=starsOf(ln.id,idx);
     var name=full?'끝까지 쭉':shortN(ln.s[i][0])+'→\u200B'+shortN(ln.s[i+1][0]);
-    h+='<div class="sgw"><button type="button" class="sg'+(full?' full':'')+(so?'':' lock')+(idx===nx?' cur':'')+'" data-idx="'+idx+'"'+(so?'':' disabled')+'>'+
+    h+='<div class="sgw"><button type="button" class="sg'+(full?' full':'')+(so?'':' lock')+(open&&idx===nx?' cur':'')+'" data-idx="'+idx+'"'+(so?'':' disabled')+'>'+
        '<span class="no">'+(full?'완주 도전':(i+1)+'번째 구간')+'</span><b>'+name+'</b><span class="ss">'+(so?starStr(st):ic('i-lock'))+'</span></button></div>';
   }
+  /* pad with invisible tickets so every line keeps the same panel height */
+  var mx=0;LINES.forEach(function(l){mx=Math.max(mx,segCount(l)+1);});
+  for(i=segCount(ln)+1;i<mx;i++)h+='<div class="sgw ph" aria-hidden="true"><button type="button" class="sg" tabindex="-1" disabled><span class="no">-</span><b>-</b><span class="ss">'+ic('i-lock')+'</span></button></div>';
   $('stages').innerHTML=h;
   $('hStars').textContent=totalStars();
   $('hStarsMax').textContent='/'+MAX_STARS;
@@ -3403,6 +3411,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 14 · 2026-12-02 17:02 -->
+<!-- build 15 · 2026-12-02 17:21 -->
 </body>
 </html>
