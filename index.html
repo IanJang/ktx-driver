@@ -444,9 +444,10 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
 .stkd b{font-weight:400;font-size:1.2rem;display:block}
 .stkd p{margin:2px 0 0;color:#263159;font-size:.9rem}
 .stkd .i{width:56px;height:56px}
-.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%) translateY(20px);z-index:30;max-width:90vw;padding:8px 16px 8px 10px;border-radius:18px;
+.toast{position:fixed;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%) translateY(20px);z-index:30;width:max-content;max-width:calc(100vw - 24px);white-space:nowrap;padding:8px 16px 8px 10px;border-radius:18px;
   background:#fff;color:#263159;border:3px solid #263159;box-shadow:0 4px 0 #263159;font-size:1.05rem;display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-.toast .i{width:28px;height:28px}
+.toast .i{width:28px;height:28px;flex:none}
+.toast span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .keys{display:none}
 
@@ -1311,12 +1312,14 @@ function setL(id,p){var s=p.toFixed(2)+'%',k='l'+id;if(cache[k]!==s){cache[k]=s;
 function setC(id,cls,on){var k='c'+id+cls;if(cache[k]!==on){cache[k]=on;$(id).classList.toggle(cls,on);}}
 
 var bannerTimer=null;
+/* keep a pill on one line: shrink its type step by step, then let the ellipsis take over */
+function fitLine(el){el.style.fontSize='';var sp=el.lastChild,f=parseFloat(getComputedStyle(el).fontSize)||16,min=f*0.72;
+  while(sp&&sp.scrollWidth>sp.clientWidth+1&&f>min){f-=1;el.style.fontSize=f+'px';}}
 function banner(text,kind,ms,icon){
   var b=$('banner');
   b.innerHTML=(icon?ic(icon):'')+'<span>'+esc(text)+'</span>';b.className='banner on'+(kind?' '+kind:'');
   /* one line always: shrink the type until it fits, then fall back to an ellipsis */
-  b.style.fontSize='';var sp=b.lastChild,f=parseFloat(getComputedStyle(b).fontSize)||16,min=f*0.72;
-  while(sp.scrollWidth>sp.clientWidth+1&&f>min){f-=1;b.style.fontSize=f+'px';}
+  fitLine(b);
   clearTimeout(bannerTimer);
   bannerTimer=setTimeout(function(){b.classList.remove('on');},ms||2200);
 }
@@ -3194,7 +3197,7 @@ if(!trainOpen(trainById(SAVE.train)))SAVE.train='ktx';
 TR=trainById(SAVE.train);
 
 var toastT=null;
-function toast(t,icon){var el=$('toast');el.innerHTML=(icon?ic(icon):'')+'<span>'+esc(t)+'</span>';el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('on');},2200);}
+function toast(t,icon){var el=$('toast');el.innerHTML=(icon?ic(icon):'')+'<span>'+esc(t)+'</span>';el.classList.add('on');fitLine(el);clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('on');},2200);}
 
 function gotSticker(n){
   if(!STICKERS[n]||SAVE.stk[n])return;
@@ -3599,6 +3602,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 23 · 2026-12-02 20:27 -->
+<!-- build 24 · 2026-12-02 21:29 -->
 </body>
 </html>
