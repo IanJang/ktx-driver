@@ -3279,7 +3279,7 @@ $('dex').addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('.tcard'):null;if(!b)return;
   var t=trainById(b.getAttribute('data-t'));
   if(!trainOpen(t)){toast('별 '+t.need+'개를 모으면 열려요','i-lock');return;}
-  TR=t;SAVE.train=t.id;persist();renderDex();renderPanel();
+  TR=t;SAVE.train=t.id;persist();renderDex();renderPanel();if(typeof drawTitleTrain==='function')drawTitleTrain();
   toast(t.name+' 출발 준비 완료!','i-train');
 });
 function openDex(){renderDex();openOv('ovDex');}
@@ -3483,7 +3483,7 @@ function drawTitleTrain(){
 drawTitleTrain();
 function showTitle(){drawTitleTrain();var t=$('title');t.classList.remove('out');t.hidden=false;}
 $('titleGo').addEventListener('click',function(){try{audioInit();}catch(e){}hideTitle();});
-$('title').querySelector('.tsub').addEventListener('click',function(e){var b=e.target.closest('[data-open]');if(!b)return;hideTitle();$(b.dataset.open).click();});
+$('title').querySelector('.tsub').addEventListener('click',function(e){var b=e.target.closest('[data-open]');if(!b)return;$(b.dataset.open).click();});
 $('brand').addEventListener('click',showTitle);$('hHome').addEventListener('click',showTitle);
 $('brand').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();showTitle();}});
 requestAnimationFrame(frame);
@@ -3497,6 +3497,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 18 · 2026-12-02 17:44 -->
+<!-- build 19 · 2026-12-02 17:56 -->
 </body>
 </html>
