@@ -2209,13 +2209,40 @@ function drawTrain(){
   var c=ctx,headL=NOSE-212,i,r,l,px;
   var open=G.mode==='run'&&G.phase==='dwell'&&G.door==='open';
   DOORS=drawConsist(TR,NOSE,CARS,open,-30,CW+30,false);
-  var hlr=NIGHT?80:30;
-  var gg=c.createRadialGradient(NOSE-4,410,2,NOSE-4,410,hlr);
-  gg.addColorStop(0,NIGHT?'rgba(255,250,210,0.95)':'rgba(255,244,190,0.9)');gg.addColorStop(1,'rgba(255,244,190,0)');
-  c.fillStyle=gg;c.fillRect(NOSE-hlr-10,380,hlr*2+20,60);
-  if(NIGHT){var gg2=c.createRadialGradient(NOSE+20,400,4,NOSE+20,400,200);
-    gg2.addColorStop(0,'rgba(255,245,200,0.18)');gg2.addColorStop(1,'rgba(255,245,200,0)');
-    c.fillStyle=gg2;c.fillRect(NOSE-50,300,300,200);}
+  drawHeadlight(NOSE-12,409);
+}
+/* headlight: additive light that always fades to zero inside its own shape (no boxes).
+   dark = how dark it is (night, or inside a tunnel); by day only the lamp itself glints */
+function drawHeadlight(lx,ly){
+  var c=ctx,dark=Math.max(NIGHT?1:0,G?G.tun||0:0),g,i;
+  c.save();c.globalCompositeOperation='lighter';
+  if(dark>0.02){
+    /* beam: three soft cones, widest is faintest, reaching down onto the rails ahead */
+    var L=200+260*dark;
+    for(i=0;i<3;i++){
+      var up=10+i*14,dn=26+i*16,al=[0.20,0.12,0.07][i]*dark;
+      g=c.createLinearGradient(lx,0,lx+L,0);
+      g.addColorStop(0,'rgba(255,238,185,'+al+')');g.addColorStop(0.55,'rgba(255,232,170,'+(al*0.45)+')');g.addColorStop(1,'rgba(255,230,160,0)');
+      c.fillStyle=g;c.beginPath();
+      c.moveTo(lx,ly-2);c.lineTo(lx+L,ly-up);c.quadraticCurveTo(lx+L+30,ly+(dn-up)/2,lx+L,BASEY+dn*0.4);c.lineTo(lx,ly+3);c.closePath();c.fill();
+    }
+    /* pool of light on the track bed */
+    c.save();c.translate(lx+L*0.42,BASEY+4);c.scale(1,0.09);
+    g=c.createRadialGradient(0,0,0,0,0,L*0.55);
+    g.addColorStop(0,'rgba(255,236,180,'+(0.30*dark)+')');g.addColorStop(1,'rgba(255,236,180,0)');
+    c.fillStyle=g;c.beginPath();c.arc(0,0,L*0.55,0,Math.PI*2);c.fill();c.restore();
+    /* thin horizontal flare */
+    c.save();c.translate(lx+2,ly);c.scale(1,0.07);
+    g=c.createRadialGradient(0,0,0,0,0,70);
+    g.addColorStop(0,'rgba(255,250,225,'+(0.55*dark)+')');g.addColorStop(1,'rgba(255,250,225,0)');
+    c.fillStyle=g;c.beginPath();c.arc(0,0,70,0,Math.PI*2);c.fill();c.restore();
+  }
+  /* the lamp's own halo */
+  var r=8+20*dark;
+  g=c.createRadialGradient(lx,ly,0,lx,ly,r);
+  g.addColorStop(0,'rgba(255,252,235,'+(0.75+0.25*dark)+')');g.addColorStop(0.35,'rgba(255,240,190,'+(0.35+0.3*dark)+')');g.addColorStop(1,'rgba(255,235,170,0)');
+  c.fillStyle=g;c.beginPath();c.arc(lx,ly,r,0,Math.PI*2);c.fill();
+  c.restore();
 }
 function nearestDoor(x){var b=null,bd=1e9;for(var i=0;i<DOORS.length;i++){var d=Math.abs(DOORS[i]+11-x);if(d<bd){bd=d;b=DOORS[i]+11;}}return b;}
 /* "빠앙~" bubble over the nose while the horn sounds (screen space) */
@@ -2612,9 +2639,7 @@ function drawScene1(t){
   c.font='500 10px "Jua",sans-serif';c.fillText('Busan',sx,314);
   var NT=TR.power?NE+254:NE;
   drawConsist(TR,NT,4,false,-400,WW+400,true);
-  var gg=c.createRadialGradient(NT-4,410,2,NT-4,410,30);
-  gg.addColorStop(0,'rgba(255,244,190,0.8)');gg.addColorStop(1,'rgba(255,244,190,0)');
-  c.fillStyle=gg;c.fillRect(NT-40,380,80,60);
+  drawHeadlight(NT-12,409);
   var dx=TR.power?NT-212-184:headL+70;
   c.fillStyle='#162a49';c.fillRect(dx,354,30,72);
   c.fillStyle='#2a4570';c.fillRect(dx+3,358,24,66);
@@ -3305,6 +3330,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 11 · 2026-12-02 16:37 -->
+<!-- build 12 · 2026-12-02 16:49 -->
 </body>
 </html>
