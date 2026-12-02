@@ -789,9 +789,9 @@ var LINES=[
       Z_(162,172,250,'강릉선 고속 구간'),Z_(172,182,200,'산악 곡선 구간'),Z_(182,204,250,'대관령 터널',1),Z_(204,214,230,'강릉선 고속 구간'),Z_(214,221,110,'도심 구간')]}
 ];
 var TRAINS=[
-  {id:'ktx',name:'KTX',need:0,vmax:300,nose:'bullet',body:'#f3f5f8',band:'#1b4f9c',stripe:'#c8102e',win:'#142a4d',cab:'#10233f',logo:'KTX',logoC:'#14305c',
+  {id:'ktx',power:true,artic:true,name:'KTX',need:0,vmax:300,nose:'bullet',body:'#f3f5f8',band:'#1b4f9c',stripe:'#c8102e',win:'#142a4d',cab:'#10233f',logo:'KTX',logoC:'#14305c',
    d:'2004년에 달리기 시작한 우리나라 첫 고속열차예요.'},
-  {id:'sancheon',name:'KTX-산천',need:5,vmax:300,nose:'bullet',body:'#f3f5f8',band:'#0f8a8a',stripe:'#1b4f9c',win:'#123a44',cab:'#0d2f36',logo:'KTX-산천',logoC:'#0d5f5f',
+  {id:'sancheon',power:true,artic:true,name:'KTX-산천',need:5,vmax:300,nose:'bullet',body:'#f3f5f8',band:'#0f8a8a',stripe:'#1b4f9c',win:'#123a44',cab:'#0d2f36',logo:'KTX-산천',logoC:'#0d5f5f',
    d:'우리 기술로 만든 고속열차예요. 산천어를 닮은 앞모습이 특징이에요.'},
   {id:'eum',name:'KTX-이음',need:12,vmax:260,nose:'round',body:'#f5f7f9',band:'#1aa5a0',stripe:'#2f5fb3',win:'#18344a',cab:'#122a3a',logo:'KTX-이음',logoC:'#167f7b',
    d:'힘을 내는 모터가 여러 칸에 나뉘어 있는 열차예요. 강릉선을 달려요.'},
@@ -799,11 +799,11 @@ var TRAINS=[
    d:'최고 시속 320km로 달리는 새 고속열차예요. 2024년부터 달리기 시작했어요.'},
   {id:'itx',name:'ITX-새마을',need:30,vmax:180,nose:'round',body:'#f3f3f1',band:'#d8452f',stripe:'#3a3f46',win:'#2a2f38',cab:'#202429',logo:'ITX',logoC:'#b8392a',
    d:'도시와 도시를 이어 주는 빠른 일반 열차예요. 최고 시속은 180km예요.'},
-  {id:'mugung',name:'무궁화호',need:40,vmax:150,nose:'flat',body:'#f2eee4',band:'#c8102e',stripe:'#2c4f9c',win:'#2a3346',cab:'#1d2433',logo:'무궁화',logoC:'#a50e26',
+  {id:'mugung',power:true,panto:false,tail:false,name:'무궁화호',need:40,vmax:150,nose:'flat',body:'#f2eee4',band:'#c8102e',stripe:'#2c4f9c',win:'#2a3346',cab:'#1d2433',logo:'무궁화',logoC:'#a50e26',
    d:'작은 역에도 서는 정다운 열차예요. 무궁화는 우리나라 꽃이에요.'},
-  {id:'star',name:'별빛 열차',need:50,vmax:300,nose:'bullet',body:'#1f2560',band:'#ffd23f',stripe:'#ff7eb6',win:'#0b0f2e',cab:'#0a0d26',logo:'별빛',logoC:'#ffd23f',stars:true,
+  {id:'star',power:true,artic:true,name:'별빛 열차',need:50,vmax:300,nose:'bullet',body:'#1f2560',band:'#ffd23f',stripe:'#ff7eb6',win:'#0b0f2e',cab:'#0a0d26',logo:'별빛',logoC:'#ffd23f',stars:true,
    d:'별을 50개 모은 기관사만 운전할 수 있는 밤하늘 열차예요!'},
-  {id:'gold',name:'황금 열차',need:63,vmax:300,nose:'bullet',body:'#f0cf5a',band:'#a8741a',stripe:'#fff4c2',win:'#4a3510',cab:'#3a2808',logo:'GOLD',logoC:'#7a520f',
+  {id:'gold',power:true,artic:true,name:'황금 열차',need:63,vmax:300,nose:'bullet',body:'#f0cf5a',band:'#a8741a',stripe:'#fff4c2',win:'#4a3510',cab:'#3a2808',logo:'GOLD',logoC:'#7a520f',
    d:'모든 별을 모은 최고의 기관사에게 주는 상이에요.'}
 ];
 var STICKERS={
@@ -1854,8 +1854,9 @@ function drawStationFront(o,target){
   }
 }
 
-function drawCar(x0,x1,head,tr,doorOpen,doorX){
-  var c=ctx,top=347,i,T=tr||TR,nose=T.nose;
+function drawCar(x0,x1,head,tr,doorOpen,doorX,o){
+  o=o||{};
+  var c=ctx,top=347,i,T=tr||TR,nose=T.nose,pw=!!o.power;
   /* nose length by shape: bullet = long, round = medium, flat = short */
   var NL=nose==='flat'?34:(nose==='round'?72:110);
   c.fillStyle=T.body;
@@ -1875,12 +1876,24 @@ function drawCar(x0,x1,head,tr,doorOpen,doorX){
   c.fillStyle=T.stripe;c.fillRect(x0,416,bw,2);
   c.fillStyle='#aeb6c0';c.fillRect(x0,419,head?x1-x0-12:x1-x0,BASEY-419);
   var wEnd=head?x1-(NL+18):x1-8;
+  if(pw){
+    /* power car / locomotive: no passenger windows — cooling grilles and a crew door instead */
+    var gx0=x0+18,gx1=x1-(NL+44);
+    c.fillStyle='rgba(38,49,89,0.16)';rr(gx0,360,gx1-gx0,30,4);c.fill();
+    c.strokeStyle='rgba(38,49,89,0.38)';c.lineWidth=1.4;c.beginPath();
+    for(i=gx0+5;i<gx1-3;i+=6){c.moveTo(i,363);c.lineTo(i,387);}
+    c.stroke();
+    var cd=x1-(NL+36);
+    c.strokeStyle='rgba(60,72,90,0.5)';c.lineWidth=1.2;rr(cd,356,16,66,3);c.stroke();
+    c.fillStyle=T.cab;c.fillRect(cd+3,362,10,12);
+  }else{
   c.fillStyle=T.win;c.fillRect(x0+8,362,wEnd-x0-8,26);
   var lim=head?x1-(NL+30):x1-24;
   for(i=x0+14;i<lim;i+=26){
     if(doorX!=null&&i+18>doorX-2&&i<doorX+24)continue;
     c.fillStyle=T.stars?'#2b336f':'#9ccaf0';c.fillRect(i,366,18,18);
     c.fillStyle=T.stars?'rgba(255,240,170,0.5)':'rgba(255,255,255,0.35)';c.fillRect(i,366,6,18);
+  }
   }
   if(T.stars){
     c.fillStyle='rgba(255,226,120,0.85)';
@@ -1909,12 +1922,47 @@ function drawCar(x0,x1,head,tr,doorOpen,doorX){
     }
     c.fillStyle='rgba(255,255,255,0.22)';
     c.beginPath();c.moveTo(x1-NL-4,360);c.lineTo(x1-NL+24,360);c.lineTo(x1-NL-4,386);c.closePath();c.fill();
-    c.fillStyle=T.logoC;c.font=(/[가-힣]/.test(T.logo)?'12px "Jua"':'italic 700 13px "Fredoka"')+',sans-serif';c.textAlign='left';c.textBaseline='alphabetic';
-    c.fillText(T.logo,x0+14,400);
+    if(!o.noLogo){
+      c.fillStyle=T.logoC;c.font=(/[가-힣]/.test(T.logo)?'12px "Jua"':'italic 700 13px "Fredoka"')+',sans-serif';c.textAlign='left';c.textBaseline='alphabetic';
+      c.fillText(T.logo,x0+14,pw?400:400);
+    }
   }
-  c.fillStyle='#2a2f36';
-  c.beginPath();c.arc(x0+34,424,8,0,Math.PI*2);c.arc(x0+60,424,8,0,Math.PI*2);c.fill();
-  c.beginPath();c.arc(x1-(head?96:60),424,8,0,Math.PI*2);c.arc(x1-(head?70:34),424,8,0,Math.PI*2);c.fill();
+  if(!o.noWheels){
+    c.fillStyle='#2a2f36';
+    c.beginPath();c.arc(x0+34,424,8,0,Math.PI*2);c.arc(x0+60,424,8,0,Math.PI*2);c.fill();
+    c.beginPath();c.arc(x1-(head?96:60),424,8,0,Math.PI*2);c.arc(x1-(head?70:34),424,8,0,Math.PI*2);c.fill();
+  }
+}
+/* a two-wheel bogie centred on x (shared between two articulated cars) */
+function bogie(x){var c=ctx;c.fillStyle='#2a2f36';c.fillRect(x-20,418,40,5);c.beginPath();c.arc(x-13,424,8,0,Math.PI*2);c.arc(x+13,424,8,0,Math.PI*2);c.fill();}
+function panto(px){
+  var c=ctx;c.strokeStyle='#2a2f36';c.lineWidth=2.2;
+  c.beginPath();c.moveTo(px-18,347);c.lineTo(px,321);c.lineTo(px+18,347);c.moveTo(px-12,319);c.lineTo(px+12,319);c.stroke();
+}
+/* the whole consist, front to back, laid out like the real thing:
+   KTX-I / 산천 style  = power car + articulated trailers (wheels at the joints) + power car at the tail
+   무궁화호            = locomotive + ordinary coaches
+   청룡 / 이음 / ITX   = passenger-carrying motor cars, pantographs on middle cars */
+function drawConsist(T,nose,cars,open,minX,maxX,noTail){
+  var headL=nose-212,i,r,l,doors=[],tailPw=T.power&&T.tail!==false&&!noTail&&cars>=3,last=cars-1;
+  for(i=last;i>=1;i--){
+    r=headL-6-(i-1)*206;l=r-200;
+    if(r<minX||l>maxX)continue;
+    if(tailPw&&i===last){
+      ctx.save();ctx.translate(l+r,0);ctx.scale(-1,1);drawCar(l,r,true,T,false,null,{power:true,noLogo:true});ctx.restore();
+      if(T.panto!==false)panto(r-60);
+      continue;
+    }
+    drawCar(l,r,false,T,open,l+22,{noWheels:T.artic});doors.push(l+22);
+    if(!T.power&&i%4===2)panto(l+100);
+    if(T.artic){
+      if(i===1)bogie(r-30);else bogie(r+3);
+      if(i===last||(tailPw&&i===last-1))bogie(l+30);
+    }
+  }
+  if(T.power){drawCar(headL,nose,true,T,false,null,{power:true});if(T.panto!==false)panto(headL+60);}
+  else{drawCar(headL,nose,true,T,open,headL+84);doors.push(headL+84);}
+  return doors;
 }
 
 /* door x positions of the cars currently drawn (used by boarding passengers) */
@@ -1922,19 +1970,7 @@ var DOORS=[];
 function drawTrain(){
   var c=ctx,headL=NOSE-212,i,r,l,px;
   var open=G.mode==='run'&&G.phase==='dwell'&&G.door==='open';
-  DOORS=[];
-  c.strokeStyle='#2a2f36';c.lineWidth=2.2;
-  for(i=CARS-1;i>=1;i--){
-    r=headL-6-(i-1)*206;l=r-200;
-    if(r<-30||l>CW+30)continue;
-    drawCar(l,r,false,TR,open,l+22);DOORS.push(l+22);
-    c.strokeStyle='#2a2f36';c.lineWidth=2.2;
-    if(i%4===1){
-      px=l+100;
-      c.beginPath();c.moveTo(px-18,347);c.lineTo(px,321);c.lineTo(px+18,347);c.moveTo(px-12,319);c.lineTo(px+12,319);c.stroke();
-    }
-  }
-  drawCar(headL,NOSE,true,TR,open,headL+60);DOORS.push(headL+60);
+  DOORS=drawConsist(TR,NOSE,CARS,open,-30,CW+30,false);
   var hlr=NIGHT?80:30;
   var gg=c.createRadialGradient(NOSE-4,410,2,NOSE-4,410,hlr);
   gg.addColorStop(0,NIGHT?'rgba(255,250,210,0.95)':'rgba(255,244,190,0.9)');gg.addColorStop(1,'rgba(255,244,190,0)');
@@ -2333,13 +2369,12 @@ function drawScene1(t){
   c.fillStyle='#ffffff';c.textAlign='center';c.textBaseline='middle';
   c.font='700 20px "Jua",sans-serif';c.fillText('부산',sx,299);
   c.font='500 10px "Jua",sans-serif';c.fillText('Busan',sx,314);
-  var r;
-  for(i=2;i>=1;i--){r=headL-6-(i-1)*206;drawCar(r-200,r,false);}
-  drawCar(headL,NE,true);
-  var gg=c.createRadialGradient(NE-4,410,2,NE-4,410,30);
+  var NT=TR.power?NE+254:NE;
+  drawConsist(TR,NT,4,false,-400,WW+400,true);
+  var gg=c.createRadialGradient(NT-4,410,2,NT-4,410,30);
   gg.addColorStop(0,'rgba(255,244,190,0.8)');gg.addColorStop(1,'rgba(255,244,190,0)');
-  c.fillStyle=gg;c.fillRect(NE-40,380,80,60);
-  var dx=headL+70;
+  c.fillStyle=gg;c.fillRect(NT-40,380,80,60);
+  var dx=TR.power?NT-212-184:headL+70;
   c.fillStyle='#162a49';c.fillRect(dx,354,30,72);
   c.fillStyle='#2a4570';c.fillRect(dx+3,358,24,66);
   c.strokeStyle='#c9d1da';c.lineWidth=2;c.strokeRect(dx,354,30,72);
@@ -2787,10 +2822,9 @@ function drawThumb(cv2,t){
   var c2=cv2.getContext('2d'),W=cv2.width,H=cv2.height,old=ctx,sc=W/300;
   c2.setTransform(1,0,0,1,0,0);c2.clearRect(0,0,W,H);
   ctx=c2;
-  c2.setTransform(sc,0,0,sc,0,(H/2/sc-392)*sc);
+  c2.setTransform(sc,0,0,sc,0,(H/2/sc-376)*sc);
   c2.fillStyle='#9aa1a9';c2.fillRect(-10,431,320,5);
-  drawCar(-160,52,false,t,false,58-160+22);
-  drawCar(58,282,true,t,false,58+60);
+  drawConsist(t,282,2,false,-400,400,true);
   ctx=old;
 }
 
@@ -3007,6 +3041,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 5 · 2026-12-02 11:10 -->
+<!-- build 6 · 2026-12-02 12:48 -->
 </body>
 </html>
