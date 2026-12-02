@@ -687,15 +687,7 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
     <g transform="translate(332 66)"><rect x="-3" y="0" width="6" height="16" fill="#8a5a2b"/><circle r="14" fill="#ff9f8a" stroke="#263159" stroke-width="2.5"/></g>
     <rect x="-1400" y="140" width="3200" height="10" fill="#b7bfcc" stroke="#263159" stroke-width="3"/>
     <rect x="-1400" y="150" width="3200" height="30" fill="#9fd67a"/>
-    <g class="ttrain"><g transform="translate(30 84)" stroke="#263159" stroke-width="3" stroke-linejoin="round">
-      <rect x="-130" y="6" width="120" height="50" rx="8" fill="#f5f8fc"/><rect x="-118" y="16" width="96" height="14" rx="4" fill="#152547"/>
-      <rect x="0" y="6" width="120" height="50" rx="8" fill="#f5f8fc"/><rect x="12" y="16" width="96" height="14" rx="4" fill="#152547"/>
-      <path d="M126 56V12q0-6 6-6h66q42 4 70 38 6 8 2 12z" fill="#f5f8fc"/>
-      <path d="M190 14q30 4 52 24h-52z" fill="#152547"/>
-      <path d="M-130 44h398" stroke="#2f5bb7" stroke-width="5"/><path d="M-130 50h396" stroke="#d6313a" stroke-width="2"/>
-      <circle cx="262" cy="48" r="3.5" fill="#fff6c2" stroke-width="2"/>
-      <g fill="#fff"><circle cx="-106" cy="58" r="6"/><circle cx="-34" cy="58" r="6"/><circle cx="24" cy="58" r="6"/><circle cx="96" cy="58" r="6"/><circle cx="150" cy="58" r="6"/><circle cx="226" cy="58" r="6"/></g>
-    </g></g>
+    <g class="ttrain"><image id="tTrain" x="-288" y="61.4" width="600" height="90"/></g>
   </svg>
   <div class="tground">
     <button class="tgo toy" id="titleGo" type="button"><svg class="i"><use href="#i-next"/></svg>출발!</button>
@@ -3480,7 +3472,14 @@ resetGame('intro',0,1);
 showScreen('home');renderHome();
 /* ---------- title screen ---------- */
 function hideTitle(){var t=$('title');if(t.hidden)return;t.classList.add('out');setTimeout(function(){t.hidden=true;t.classList.remove('out');},350);}
-function showTitle(){var t=$('title');t.classList.remove('out');t.hidden=false;}
+function drawTitleTrain(){
+  try{var cv2=document.createElement('canvas');cv2.width=2000;cv2.height=300;
+    var c2=cv2.getContext('2d'),old=ctx;ctx=c2;c2.setTransform(2,0,0,2,0,-600);
+    drawConsist(TR,980,3,false,-200,1000,true);ctx=old;
+    $('tTrain').setAttribute('href',cv2.toDataURL());}catch(e){}
+}
+drawTitleTrain();
+function showTitle(){drawTitleTrain();var t=$('title');t.classList.remove('out');t.hidden=false;}
 $('titleGo').addEventListener('click',function(){try{audioInit();}catch(e){}hideTitle();});
 $('title').querySelector('.tsub').addEventListener('click',function(e){var b=e.target.closest('[data-open]');if(!b)return;hideTitle();$(b.dataset.open).click();});
 $('brand').addEventListener('click',showTitle);
@@ -3496,6 +3495,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 16 · 2026-12-02 17:34 -->
+<!-- build 17 · 2026-12-02 17:40 -->
 </body>
 </html>
