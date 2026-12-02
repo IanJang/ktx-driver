@@ -530,6 +530,8 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
   .act.horn{left:calc(var(--slx) + var(--gp))}
   .act.door{right:calc(var(--srx) + var(--gp))}
   body.easy .ebig{top:calc(var(--ctop) + 56px)}
+  body:not(.easy) .prorow,body:not(.easy) .lever{top:calc(var(--ctop) + 56px)}
+  body:not(.easy) .act{height:46px;border-radius:15px;font-size:1.05rem}
   .ebig{position:fixed;top:var(--ctop);bottom:calc(var(--gp) + var(--sb) + 6px);width:calc(var(--col) - 2*var(--gp));z-index:3;font-size:1.35rem;white-space:nowrap}
   .ebig .i{width:60px;height:60px}
   .ebig.brk{left:calc(var(--slx) + var(--gp))}
@@ -3691,6 +3693,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 27 · 2026-12-03 00:45 -->
+<!-- build 28 · 2026-12-03 00:53 -->
 </body>
 </html>
