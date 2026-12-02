@@ -76,6 +76,24 @@ button:disabled{cursor:default}
 .k{font-size:.78rem;color:var(--muted)}
 .v{font-family:var(--f-num);font-weight:600;font-size:1.3rem;line-height:1;font-variant-numeric:tabular-nums}
 
+
+/* ---- game screen polish: calmer top bar, matching side buttons ---- */
+.sndt{display:inline-flex;align-items:center;gap:6px}.sndt .i{width:22px;height:22px}
+.gbar .stat{align-items:center;padding:2px 12px 2px 5px;border-radius:999px;border-width:2.5px;height:36px}
+.gbar .stat .v{font-size:1.2rem}
+.act.horn,.act.door{background:var(--panel);color:var(--ink);-webkit-text-stroke:0}
+.act.horn .i,.act.door .i{width:32px;height:32px}
+.act:disabled{background:var(--panel);color:#a3abc4;opacity:1;box-shadow:0 5px 0 color-mix(in srgb,var(--shadow) 45%,transparent);border-color:color-mix(in srgb,var(--line) 45%,transparent)}
+.act:disabled .i{opacity:.45;filter:grayscale(1)}
+.hudrow .card{border-radius:20px}
+/* the station card only needs the sign and the distance (the message strip already says what to do) */
+body.easy .hudrow .hint{display:none}
+body.easy .nsc{justify-content:center;gap:10px}
+body.easy .dist{font-size:clamp(1.4rem,7vw,1.9rem);text-align:center}
+body.easy .nsrow{justify-content:center}
+/* big buttons: a "held" look that does not shift the button out of line */
+.ctl .ebig.on{transform:none;box-shadow:0 7px 0 var(--shadow),inset 0 0 0 4px rgba(255,255,255,.35)}
+.ebig{-webkit-text-stroke-width:3px}
 /* ================= title screen ================= */
 .screen.title{z-index:12;gap:0;padding:0;background:linear-gradient(#ffc59a,#ffe7c4 70%,#fff3dc);transition:opacity .35s,transform .35s}
 .screen.title.out{opacity:0;transform:scale(1.04);pointer-events:none}
@@ -507,9 +525,11 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
   .ns{font-size:1.25rem}
   .nsrow{justify-content:center}
   .dist{font-size:clamp(1rem,2.6vw,1.25rem)}
-  .act{position:fixed;bottom:calc(var(--sb) + 12px);z-index:4;width:auto;padding:0 14px 0 10px;height:52px;font-size:1.1rem}
-  .act.horn{left:calc(var(--col) + var(--slx) + 12px)}
-  .act.door{right:calc(var(--col) + var(--srx) + 12px)}
+  .act{position:fixed;top:calc(var(--ctop) - 2px);z-index:3;width:calc(var(--col) - 2*var(--gp));height:46px;padding:0 8px;font-size:1.05rem;border-radius:15px;box-shadow:0 4px 0 var(--shadow)}
+  .act .i{width:26px;height:26px}
+  .act.horn{left:calc(var(--slx) + var(--gp))}
+  .act.door{right:calc(var(--srx) + var(--gp))}
+  body.easy .ebig{top:calc(var(--ctop) + 56px)}
   .ebig{position:fixed;top:var(--ctop);bottom:calc(var(--gp) + var(--sb) + 6px);width:calc(var(--col) - 2*var(--gp));z-index:3;font-size:1.35rem;white-space:nowrap}
   .ebig .i{width:60px;height:60px}
   .ebig.brk{left:calc(var(--slx) + var(--gp))}
@@ -741,7 +761,6 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
     <div class="gtitle"><b id="gTitle">경부선</b><span id="gSub">서울에서 대전까지</span></div>
     <div class="stat clk"><span class="v" id="clock">09:00</span></div>
     <div class="stat" title="운전 점수"><svg class="i" style="width:24px;height:24px;align-self:center"><use href="#i-coin"/></svg><span class="v" id="score">0</span></div>
-    <button class="ico toy" id="sndBtn" type="button" aria-label="소리 끄기"><svg class="i"><use id="sndUse" href="#i-sound"/></svg></button>
     <button class="ico toy" id="optBtn" type="button" aria-label="설정"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>
 
@@ -809,6 +828,7 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
       <button class="mode-ck on" data-mode="easy" type="button"><svg class="i"><use href="#i-kid"/></svg>쉬운 운전<small>버튼 두 개로 달려요</small></button>
       <button class="mode-ck" data-mode="pro" type="button"><svg class="i"><use href="#i-cap"/></svg>진짜 기관사<small>레버를 11단으로 움직여요</small></button>
     </div></div>
+    <div class="srow"><span class="lab">소리</span><div class="opt"><button class="ghost sndt" id="sndBtn" type="button" aria-pressed="true"><svg class="i"><use id="sndUse" href="#i-sound"/></svg><span id="sndLab">켜짐</span></button></div></div>
     <div class="srow"><span class="lab">계절</span><div class="chips2" id="seaChips">
       <button class="ck" data-sea="spring" type="button"><svg class="i"><use href="#i-blossom"/></svg>봄</button>
       <button class="ck" data-sea="summer" type="button"><svg class="i"><use href="#i-sun"/></svg>여름</button>
@@ -1591,7 +1611,7 @@ $('sndBtn').addEventListener('click',function(){
   soundOn=!soundOn;
   if(soundOn)audioInit();
   $('sndUse').setAttribute('href',soundOn?'#i-sound':'#i-mute');
-  $('sndBtn').setAttribute('aria-label',soundOn?'소리 끄기':'소리 켜기');
+  $('sndBtn').setAttribute('aria-pressed',soundOn?'true':'false');$('sndLab').textContent=soundOn?'켜짐':'꺼짐';
   if(!soundOn){hornStop();if(window.speechSynthesis){try{speechSynthesis.cancel();}catch(err){}}}
   this.blur();
 });
@@ -3671,6 +3691,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 26 · 2026-12-02 22:10 -->
+<!-- build 27 · 2026-12-03 00:45 -->
 </body>
 </html>
