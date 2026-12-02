@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KTX 기관사 · 전국 기차 운전</title>
+<title>칙폭 기차여행</title>
 <meta name="description" content="경부선·호남선·전라선·강릉선을 직접 운전하는 아이용 기차 게임">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#a9ddff">
@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="KTX 기관사">
-<meta name="application-name" content="KTX 기관사">
+<meta name="apple-mobile-web-app-title" content="칙폭 기차여행">
+<meta name="application-name" content="칙폭 기차여행">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Gowun+Dodum&family=Jua&display=swap">
@@ -76,6 +76,37 @@ button:disabled{cursor:default}
 .k{font-size:.78rem;color:var(--muted)}
 .v{font-family:var(--f-num);font-weight:600;font-size:1.3rem;line-height:1;font-variant-numeric:tabular-nums}
 
+/* ================= title screen ================= */
+.screen.title{z-index:12;gap:0;padding:0;background:linear-gradient(#ffc59a,#ffe7c4 70%,#fff3dc);transition:opacity .35s,transform .35s}
+.screen.title.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.tsky{flex:1;min-height:0;position:relative;display:grid;place-items:center;padding:calc(var(--st) + 10px) calc(var(--sr) + 14px) 0 calc(var(--sl) + 14px)}
+.tlogo{width:min(92vw,460px,62vh);height:auto;max-height:100%;filter:drop-shadow(0 6px 0 rgba(38,49,89,.18));animation:tlIn .7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes tlIn{from{transform:translateY(-30px) rotate(-8deg) scale(.85);opacity:0}}
+.tcl{position:absolute;width:110px;height:50px;top:calc(var(--st) + 18px);left:4%;animation:tcl 26s linear infinite alternate}
+.tcl.b{left:auto;right:5%;top:calc(var(--st) + 54px);width:80px;animation-duration:32s;animation-direction:alternate-reverse}
+@keyframes tcl{to{transform:translateX(40px)}}
+.tscene{flex:none;display:block;overflow:visible;width:100%;height:clamp(120px,26vh,230px)}
+.ttrain{animation:ttIn 1.6s cubic-bezier(.2,.9,.3,1) .2s both}
+@keyframes ttIn{from{transform:translateX(-460px)}}
+.tground{flex:none;background:#9fd67a;display:flex;flex-direction:column;align-items:center;gap:14px;padding:4px calc(var(--sr) + 16px) calc(var(--sb) + 22px) calc(var(--sl) + 16px)}
+.tgo{width:min(78vw,300px);height:76px;border-radius:28px;background:var(--yel);color:#263159;font-size:2.2rem;border-width:4px;box-shadow:0 7px 0 var(--shadow);
+  display:flex;align-items:center;justify-content:center;gap:10px;animation:tgo 1.6s ease-in-out 1.8s infinite}
+.tgo .i{width:40px;height:40px}
+.tgo:active{transform:translateY(5px);box-shadow:0 2px 0 var(--shadow)}
+@keyframes tgo{50%{transform:scale(1.05)}}
+.tsub{display:flex;gap:10px}
+.tsub button{white-space:nowrap;display:flex;align-items:center;gap:5px;height:44px;padding:0 14px 0 8px;border-radius:15px;background:var(--panel);font-size:1.05rem;box-shadow:0 4px 0 var(--shadow)}
+.tsub .i{width:26px;height:26px}
+@media (max-width:360px){.tsub{gap:7px}.tsub button{padding:0 10px 0 6px;font-size:.98rem;gap:3px}.tsub .i{width:22px;height:22px}}
+@media (orientation:landscape) and (max-height:560px){
+  .tsky{padding-top:calc(var(--st) + 6px)}
+  .tlogo{width:auto;height:100%;max-width:70vw}
+  .tsky{padding-bottom:4px}
+  .tscene{height:clamp(90px,24vh,150px)}
+  .tground{flex-direction:row;justify-content:center;gap:18px;padding-top:0;padding-bottom:calc(var(--sb) + 12px)}
+  .tgo{height:62px;width:240px;font-size:1.9rem}
+}
+@media (prefers-reduced-motion:reduce){.tlogo,.tcl,.ttrain,.tgo{animation:none}.screen.title{transition:none}}
 /* ================= home (map) ================= */
 .hbar{flex:none;display:flex;align-items:center;gap:8px;height:50px}
 .brand{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:clamp(1.25rem,6vw,1.65rem);white-space:nowrap;overflow:hidden;color:#fff;
@@ -630,10 +661,56 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
 </svg>
 
 
+<!-- ================= title ================= -->
+<div class="screen title" id="title">
+  <div class="tsky">
+    <svg class="tcl" viewBox="0 0 110 50" aria-hidden="true"><path d="M10 44h86a14 14 0 0 0-10-22 20 20 0 0 0-36-8 15 15 0 0 0-26 10 11 11 0 0 0-14 20z" fill="#fff" stroke="#e8b48f" stroke-width="3"/></svg>
+    <svg class="tcl b" viewBox="0 0 110 50" aria-hidden="true"><path d="M10 44h86a14 14 0 0 0-10-22 20 20 0 0 0-36-8 15 15 0 0 0-26 10 11 11 0 0 0-14 20z" fill="#fff" stroke="#e8b48f" stroke-width="3"/></svg>
+    <svg class="tlogo" viewBox="0 0 300 200" role="img" aria-label="칙폭 기차여행">
+      <g transform="rotate(-4 150 100)">
+        <path d="M22 24h256v40a16 16 0 0 0 0 32v74H22V96a16 16 0 0 0 0-32z" fill="#fff8e6" stroke="#263159" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M40 80h220" stroke="#263159" stroke-width="3" stroke-dasharray="7 7"/>
+        <text x="40" y="62" font-size="19" fill="#d6313a" font-family="Jua,sans-serif">승차권 · 서울 → 부산</text>
+        <g font-size="40" text-anchor="middle" font-family="Jua,sans-serif" paint-order="stroke" stroke="#263159" stroke-width="8.5" stroke-linejoin="round">
+          <text x="150" y="134" fill="#ff7a59">칙폭 기차여행</text></g>
+        <text x="150" y="158" text-anchor="middle" font-size="14" fill="#8a6a1a" font-family="Jua,sans-serif">전국 기차 운전 여행</text>
+        <g transform="rotate(14 244 40)"><circle cx="244" cy="40" r="27" fill="none" stroke="#2f5bb7" stroke-width="3.5" opacity=".85"/>
+          <circle cx="244" cy="40" r="21" fill="none" stroke="#2f5bb7" stroke-width="1.5" opacity=".6"/>
+          <text x="244" y="46" text-anchor="middle" font-size="16" fill="#2f5bb7" font-family="Jua,sans-serif">출발</text></g>
+      </g>
+    </svg>
+  </div>
+  <svg class="tscene" viewBox="0 0 400 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <path d="M-1400 60h1360q100-60 200-16t180-30 140 10q300 30 1400 0V170H-1400z" fill="#8fc8a8" stroke="#263159" stroke-opacity=".35" stroke-width="2"/>
+    <path d="M-1400 92h1360q120-46 230-6t170-16 120 6q300 10 1400 0V170H-1400z" fill="#9fd67a" stroke="#263159" stroke-width="3"/>
+    <g transform="translate(70 76)"><rect x="-3" y="0" width="6" height="16" fill="#8a5a2b"/><circle r="12" fill="#5fb84f" stroke="#263159" stroke-width="2.5"/></g>
+    <g transform="translate(332 66)"><rect x="-3" y="0" width="6" height="16" fill="#8a5a2b"/><circle r="14" fill="#ff9f8a" stroke="#263159" stroke-width="2.5"/></g>
+    <rect x="-1400" y="140" width="3200" height="10" fill="#b7bfcc" stroke="#263159" stroke-width="3"/>
+    <rect x="-1400" y="150" width="3200" height="30" fill="#9fd67a"/>
+    <g class="ttrain"><g transform="translate(30 84)" stroke="#263159" stroke-width="3" stroke-linejoin="round">
+      <rect x="-130" y="6" width="120" height="50" rx="8" fill="#f5f8fc"/><rect x="-118" y="16" width="96" height="14" rx="4" fill="#152547"/>
+      <rect x="0" y="6" width="120" height="50" rx="8" fill="#f5f8fc"/><rect x="12" y="16" width="96" height="14" rx="4" fill="#152547"/>
+      <path d="M126 56V12q0-6 6-6h66q42 4 70 38 6 8 2 12z" fill="#f5f8fc"/>
+      <path d="M190 14q30 4 52 24h-52z" fill="#152547"/>
+      <path d="M-130 44h398" stroke="#2f5bb7" stroke-width="5"/><path d="M-130 50h396" stroke="#d6313a" stroke-width="2"/>
+      <circle cx="262" cy="48" r="3.5" fill="#fff6c2" stroke-width="2"/>
+      <g fill="#fff"><circle cx="-106" cy="58" r="6"/><circle cx="-34" cy="58" r="6"/><circle cx="24" cy="58" r="6"/><circle cx="96" cy="58" r="6"/><circle cx="150" cy="58" r="6"/><circle cx="226" cy="58" r="6"/></g>
+    </g></g>
+  </svg>
+  <div class="tground">
+    <button class="tgo toy" id="titleGo" type="button"><svg class="i"><use href="#i-next"/></svg>출발!</button>
+    <div class="tsub">
+      <button class="toy" type="button" data-open="hDex"><svg class="i"><use href="#i-train"/></svg>도감</button>
+      <button class="toy" type="button" data-open="hStk"><svg class="i"><use href="#i-book"/></svg>스티커</button>
+      <button class="toy" type="button" data-open="hSet"><svg class="i"><use href="#i-gear"/></svg>설정</button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= home: map + stages ================= -->
 <div class="screen home" id="home">
   <header class="hbar">
-    <div class="brand"><svg class="logo"><use href="#i-train"/></svg><span>KTX 기관사</span></div>
+    <div class="brand" id="brand" role="button" tabindex="0" aria-label="첫 화면으로"><svg class="logo"><use href="#i-train"/></svg><span>칙폭 기차여행</span></div>
     <div class="hstar plate" title="모은 별"><svg class="i"><use href="#i-star"/></svg><b id="hStars">0</b><small id="hStarsMax">/63</small></div>
     <button class="ico toy" id="hDex" type="button" aria-label="기차 도감"><svg class="i"><use href="#i-train"/></svg></button>
     <button class="ico toy" id="hStk" type="button" aria-label="역 스티커북"><svg class="i"><use href="#i-book"/></svg></button>
@@ -3037,6 +3114,7 @@ function showScreen(n){
   SCREEN=n;
   $('home').hidden=n!=='home';
   $('game').hidden=n!=='game';
+  if(n==='game')$('title').hidden=true;
   if(n==='game')sizeCanvas();
 }
 var OVS=['ovSet','ovQuit','ovDex','ovStk','ovEnd'];
@@ -3400,6 +3478,13 @@ applyMode(EASY);
 loadLine(LINES[0]);
 resetGame('intro',0,1);
 showScreen('home');renderHome();
+/* ---------- title screen ---------- */
+function hideTitle(){var t=$('title');if(t.hidden)return;t.classList.add('out');setTimeout(function(){t.hidden=true;t.classList.remove('out');},350);}
+function showTitle(){var t=$('title');t.classList.remove('out');t.hidden=false;}
+$('titleGo').addEventListener('click',function(){try{audioInit();}catch(e){}hideTitle();});
+$('title').querySelector('.tsub').addEventListener('click',function(e){var b=e.target.closest('[data-open]');if(!b)return;hideTitle();$(b.dataset.open).click();});
+$('brand').addEventListener('click',showTitle);
+$('brand').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();showTitle();}});
 requestAnimationFrame(frame);
 })();
 </script>
@@ -3411,6 +3496,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 15 · 2026-12-02 17:21 -->
+<!-- build 16 · 2026-12-02 17:34 -->
 </body>
 </html>
