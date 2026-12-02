@@ -1705,14 +1705,23 @@ var ttsVoice=null,ttsReady=false;
     if(best){ttsVoice=best;ttsReady=true;}
   }
   pickVoice();
-  if(speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=pickVoice;
+  window._pickVoice=pickVoice;
+  if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',pickVoice);
+  else if(speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=pickVoice;
+  /* phones only let a page talk after it has spoken once inside a tap: say nothing, silently, on the first tap */
+  function unlock(){try{var u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='ko-KR';speechSynthesis.speak(u);}catch(e){}pickVoice();
+    document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('click',unlock,true);}
+  document.addEventListener('pointerdown',unlock,true);document.addEventListener('click',unlock,true);
 })();
+/* a synthesizer left paused (e.g. leaving the game from the pause sheet) stays silent forever unless resumed */
+function ttsReset(){if(!window.speechSynthesis)return;try{speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}}
 function speak(text){
-  if(!ttsReady||!soundOn||!window.speechSynthesis)return;
+  if(!soundOn||!window.speechSynthesis)return;
+  if(!ttsVoice&&window._pickVoice)window._pickVoice();
   try{
-    speechSynthesis.cancel();
+    ttsReset();
     var u=new SpeechSynthesisUtterance(text);
-    u.voice=ttsVoice;u.lang='ko-KR';u.rate=0.95;u.pitch=1.05;u.volume=0.8;
+    if(ttsVoice)u.voice=ttsVoice;u.lang='ko-KR';u.rate=0.95;u.pitch=1.05;u.volume=0.8;
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -3419,7 +3428,7 @@ function nextAfter(ln,idx){
 var starTimers=[];
 function endStage(){
   G.mode='done';hornOff();
-  if(window.speechSynthesis){try{speechSynthesis.cancel();}catch(err){}}
+  ttsReset();
   if(CUR.preview){goHome();return;}
   var rows=G.rows,ok=rows.length>0,maxE=0,sumE=0,onTime=true,i;
   for(i=0;i<rows.length;i++){var r=rows[i],ae=Math.abs(r.e);if(r.ov)ok=false;maxE=Math.max(maxE,ae);sumE+=ae;if(r.delay>1)onTime=false;}
@@ -3477,7 +3486,7 @@ function goHome(){
   OVS.forEach(function(id){$(id).hidden=true;});
   if(G){G.mode='intro';G.paused=false;}
   hornOff();
-  if(window.speechSynthesis){try{speechSynthesis.cancel();}catch(err){}}
+  ttsReset();
   $('skipBtn').hidden=true;
   showScreen('home');renderHome();
 }
@@ -3577,6 +3586,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 21 · 2026-12-02 18:22 -->
+<!-- build 22 · 2026-12-02 18:56 -->
 </body>
 </html>
