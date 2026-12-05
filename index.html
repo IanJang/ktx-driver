@@ -78,7 +78,8 @@ button:disabled{cursor:default}
 
 
 /* ---- game screen polish: calmer top bar, matching side buttons ---- */
-.sndt{display:inline-flex;align-items:center;gap:6px}.sndt .i{width:22px;height:22px}
+.sndt{display:inline-flex;align-items:center;gap:6px}
+.ttsinfo{margin:-4px 0 0;font-family:var(--f-read);font-size:.8rem;color:var(--muted);min-height:0}.ttsinfo:empty{display:none}.sndt .i{width:22px;height:22px}
 .gbar .stat{align-items:center;padding:2px 12px 2px 5px;border-radius:999px;border-width:2.5px;height:36px}
 .gbar .stat .v{font-size:1.2rem}
 .act.horn,.act.door{background:var(--panel);color:var(--ink);-webkit-text-stroke:0}
@@ -830,7 +831,8 @@ th{color:var(--muted);font-weight:400;font-size:.75rem}
       <button class="mode-ck on" data-mode="easy" type="button"><svg class="i"><use href="#i-kid"/></svg>쉬운 운전<small>버튼 두 개로 달려요</small></button>
       <button class="mode-ck" data-mode="pro" type="button"><svg class="i"><use href="#i-cap"/></svg>진짜 기관사<small>레버를 11단으로 움직여요</small></button>
     </div></div>
-    <div class="srow"><span class="lab">소리</span><div class="opt"><button class="ghost sndt" id="sndBtn" type="button" aria-pressed="true"><svg class="i"><use id="sndUse" href="#i-sound"/></svg><span id="sndLab">켜짐</span></button></div></div>
+    <div class="srow"><span class="lab">소리</span><div class="opt"><button class="ghost sndt" id="sndBtn" type="button" aria-pressed="true"><svg class="i"><use id="sndUse" href="#i-sound"/></svg><span id="sndLab">켜짐</span></button><button class="ghost" id="ttsBtn" type="button">안내방송 들어보기</button></div></div>
+    <p class="ttsinfo" id="ttsInfo"></p>
     <div class="srow"><span class="lab">계절</span><div class="chips2" id="seaChips">
       <button class="ck" data-sea="spring" type="button"><svg class="i"><use href="#i-blossom"/></svg>봄</button>
       <button class="ck" data-sea="summer" type="button"><svg class="i"><use href="#i-sun"/></svg>여름</button>
@@ -1005,8 +1007,10 @@ var DWELL=90, WBASE=24, GAME_SPD=1, BOARD=2.6;
 var GAME_SPD_STEPS=[0.5,1,1.5,2,3];
 var EASY=true;
 try{if(localStorage.getItem('ktx-mode')==='pro')EASY=false;}catch(err){}
-var CRAWL=2.8,CREEP=1.3;
-function easyCap(dd){if(dd<=-50)return 2.5;if(dd<=30)return CRAWL;return Math.sqrt(CRAWL*CRAWL+1.2*(dd-30));}
+var CRAWL=4.0,CREEP=1.3;
+/* approach: ~14 km/h for the last 15 m, a brisk slow-down before that */
+function easyCap(dd){if(dd<=-50)return 2.5;if(dd<=15)return CRAWL;return Math.sqrt(CRAWL*CRAWL+1.8*(dd-15));}
+function easyStopD(v){return v*v/(2*(v<8?1.6:1.1));}
 function goMsg(){return EASY?'출발! 버튼을 눌러 달려요':'출발 신호예요. 레버를 P 쪽으로 올리세요';}
 
 function zoneIndex(pos){var km=pos/1000;for(var i=0;i<ZONES.length;i++){if(km>=ZONES[i].a&&km<ZONES[i].b)return i;}return ZONES.length-1;}
@@ -1046,7 +1050,8 @@ function warp(){
   var st=STOPS[G.next];
   if(!st)return WBASE;
   var d=st.km*1000-G.pos;
-  if(EASY&&d<70&&d>-60)return 1;
+  if(EASY&&d<35&&d>-60)return 1;
+  if(EASY&&d<90&&d>-60)return 2;
   if(missionCue())return 3;
   if(d>1500)return WBASE;
   return clamp(0.9+Math.max(d,0)/42,3,WBASE);
@@ -1085,8 +1090,8 @@ function phys(h){
     var capV=Math.min(limOf(z)/3.6,st?easyCap(dd):1e9);
     if(G.creep)capV=Math.min(capV,CREEP);
     var err=capV-G.v;
-    if(G.brk)aT=-1.1;
-    else if(err<-0.4)aT=-0.7;
+    if(G.brk)aT=G.v<8?-1.6:-1.1;
+    else if(err<-0.4)aT=-1.0;
     /* glide onto the target speed instead of flipping between thrust and brake */
     else if(G.cruise)aT=err>1?thrustMax(G.v):clamp(drag(G.v)+err*0.9,-0.7,thrustMax(G.v));
     /* "slow section" message: only for real speed-limit sections (not the station approach), held so it cannot blink */
@@ -1389,14 +1394,14 @@ function brakeNow(){
   var st=STOPS[G.next];if(!st)return false;
   var d=st.km*1000-G.pos;
   if(d<-45||G.v<0.05)return false;
-  return d<=G.v*G.v/2.2+G.v*0.6+1.5;
+  return (G.v<=CRAWL+0.4||d<0)&&d<=easyStopD(G.v)+G.v*1.1+1.5;
 }
 /* about three seconds before 지금 멈춰! */
 function brakeSoon(){
   if(!EASY||G.mode!=='run'||G.phase!=='moving'||G.final||G.brk)return false;
   var st=STOPS[G.next];if(!st)return false;
   var d=st.km*1000-G.pos;
-  return G.v>0.05&&d>0&&d<=G.v*G.v/2.2+G.v*3.6+1.5;
+  return G.v>0.05&&d>0&&d<=easyStopD(G.v)+G.v*3.6+1.5;
 }
 function pastFlag(){var st=STOPS[G.next];return !!st&&G.phase==='moving'&&st.km*1000-G.pos<-2;}
 function doorStatus(){
@@ -1609,6 +1614,7 @@ function audioTick(){
     eng.g.gain.value=(soundOn&&G.mode==='run')?0.02+s*0.16:0;
   }catch(err){}
 }
+$('ttsBtn').addEventListener('click',ttsTest);
 $('sndBtn').addEventListener('click',function(){
   soundOn=!soundOn;
   if(soundOn)audioInit();
@@ -1760,8 +1766,10 @@ var ttsVoice=null,ttsReady=false;
     var voices=speechSynthesis.getVoices(),i,v,best=null;
     for(i=0;i<voices.length;i++){
       v=voices[i];
-      if(v.lang&&v.lang.replace('_','-').indexOf('ko')===0){
-        if(!best||v.localService)best=v;
+      if(v.lang&&v.lang.replace('_','-').toLowerCase().indexOf('ko')===0){
+        /* iPad/iPhone list premium voices that may not be downloaded and then stay silent: prefer the plain default one */
+        var sc=(v.localService?2:0)+(v.default?1:0)+(/premium|enhanced|향상|고음질|siri/i.test(v.name)?-3:0)+(/yuna|유나/i.test(v.name)?1:0);
+        if(!best||sc>best._sc){best=v;best._sc=sc;}
       }
     }
     if(best){ttsVoice=best;ttsReady=true;}
@@ -1782,6 +1790,18 @@ var ttsVoice=null,ttsReady=false;
 /* a synthesizer left paused (e.g. leaving the game from the pause sheet) stays silent forever unless resumed */
 function ttsReset(){if(!window.speechSynthesis)return;try{if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.cancel();}catch(e){}}
 var ttsT=0;
+/* iPad/iPhone Safari: keep utterances referenced (otherwise they can be garbage-collected mid-sentence and the
+   synthesizer stays "speaking" forever), retry once without a named voice if one fails, unstick after a timeout */
+var TTS={live:[],noVoice:false,last:'',started:0,err:'',stuckT:0};
+function ttsMake(text,useVoice){
+  var u=new SpeechSynthesisUtterance(text);
+  if(useVoice&&ttsVoice)u.voice=ttsVoice;u.lang='ko-KR';u.rate=0.95;u.pitch=1.05;u.volume=1;
+  u.onstart=function(){TTS.started++;TTS.err='';};
+  u.onend=function(){TTS.live=TTS.live.filter(function(x){return x!==u;});};
+  u.onerror=function(e){TTS.err=(e&&e.error)||'error';TTS.live=TTS.live.filter(function(x){return x!==u;});
+    if(useVoice&&ttsVoice&&e&&e.error!=='interrupted'&&e.error!=='canceled'){TTS.noVoice=true;try{var u2=ttsMake(text,false);TTS.live.push(u2);speechSynthesis.speak(u2);}catch(x){}}};
+  return u;
+}
 function speak(text){
   if(!soundOn||!window.speechSynthesis)return;
   if(!ttsVoice&&window._pickVoice)window._pickVoice();
@@ -1789,12 +1809,32 @@ function speak(text){
     var busy=speechSynthesis.speaking||speechSynthesis.pending;
     if(speechSynthesis.paused)speechSynthesis.resume();
     if(busy)speechSynthesis.cancel();
-    var u=new SpeechSynthesisUtterance(text);
-    if(ttsVoice)u.voice=ttsVoice;u.lang='ko-KR';u.rate=0.95;u.pitch=1.05;u.volume=1;
+    var u=ttsMake(text,!TTS.noVoice);TTS.live=[u];TTS.last=text;
     clearTimeout(ttsT);
     /* Safari drops an utterance queued in the same tick as cancel(): give it a beat */
-    if(busy)ttsT=setTimeout(function(){try{speechSynthesis.speak(u);}catch(e){}},120);else speechSynthesis.speak(u);
-  }catch(e){}
+    if(busy)ttsT=setTimeout(function(){try{speechSynthesis.speak(u);}catch(e){}},150);else speechSynthesis.speak(u);
+    clearTimeout(TTS.stuckT);
+    TTS.stuckT=setTimeout(function(){try{if(speechSynthesis.speaking&&!TTS.live.length)speechSynthesis.cancel();}catch(e){}},Math.max(8000,text.length*260));
+  }catch(e){TTS.err=String(e&&e.message||e);}
+}
+/* leaving the app mid-sentence can leave Safari's synthesizer wedged: reset when we come back */
+document.addEventListener('visibilitychange',function(){if(!window.speechSynthesis)return;try{if(document.hidden)speechSynthesis.cancel();else if(speechSynthesis.paused)speechSynthesis.resume();}catch(e){}});
+/* settings: hear a test announcement and see what the device reports */
+function ttsTest(){
+  var out=$('ttsInfo');
+  if(!window.speechSynthesis){out.textContent='이 기기/브라우저는 음성 안내를 지원하지 않아요.';return;}
+  if(window._pickVoice)window._pickVoice();
+  var vs=speechSynthesis.getVoices(),ko=vs.filter(function(v){return /^ko/i.test(v.lang||'');});
+  var before=TTS.started;
+  try{speechSynthesis.cancel();}catch(e){}
+  var u=ttsMake('안녕하세요. 안내방송 소리 테스트입니다.',!TTS.noVoice);TTS.live=[u];
+  try{if(speechSynthesis.paused)speechSynthesis.resume();speechSynthesis.speak(u);}catch(e){TTS.err=String(e);}
+  out.textContent='확인 중…';
+  setTimeout(function(){
+    var ok=TTS.started>before;
+    out.textContent=(ok?'소리가 나왔어요 ✓':'소리가 시작되지 않았어요')+' · 음성 '+vs.length+'개(한국어 '+ko.length+'개)'+
+      ' · 사용: '+(TTS.noVoice||!ttsVoice?'기본 한국어':ttsVoice.name)+(TTS.err?' · 오류: '+TTS.err:'')+(soundOn?'':' · 게임 소리가 꺼져 있어요');
+  },1500);
 }
 function announce(text,dur,kid){ANN.text=(EASY&&kid)?kid:text;ANN.timer=0;ANN.dur=dur||4;speak(text);}
 function stepAnn(dt){if(ANN.timer<ANN.dur)ANN.timer+=dt;}
@@ -3693,6 +3733,6 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update();}).catch(function(){});
 }
 </script>
-<!-- build 28 · 2026-12-03 00:53 -->
+<!-- build 29 · 2026-12-05 18:02 -->
 </body>
 </html>
